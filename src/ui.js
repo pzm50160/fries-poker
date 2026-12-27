@@ -19,4 +19,4 @@ export function sheet(title, html, acts = {}, cls = '', closed) {
 export const ask = (title, text, yes, no) => new Promise(r => { let v = false; const c = sheet(title, `<p class="say">${text}</p><div class="btns"><button class="btn blue" data-do="n">${no}</button><button class="btn" data-do="y">${yes}</button></div>`, { y: () => { v = true; c(); }, n: () => c() }, 'small', () => r(v)); });
 export const big = (text, cls = '') => { const e = document.createElement('div'); e.className = 'bigword ' + cls; e.innerHTML = [...text].map((c, i) => `<b class="gold" data-t="${c}" style="--i:${i}">${c}</b>`).join(''); return e; };
 // 眨眼：每隔一下隨便挑一個人眨一次
-setInterval(() => { if (document.hidden) return; const l = $$('#stage .fc.idle, #stage .fc.smug'), e = l[Math.floor(Math.random() * l.length)]; if (!e) return; e.classList.add('bk'); setTimeout(() => e.classList.remove('bk'), 130); }, 1100);
+setInterval(() => { if (document.hidden) return; const l = $$('#stage .fc.idle'), e = l[Math.floor(Math.random() * l.length)]; if (!e) return; e.classList.add('bk'); setTimeout(() => e.classList.remove('bk'), 130); }, 1100);
