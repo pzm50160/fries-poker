@@ -1,4 +1,5 @@
 // 玩家的存檔：金幣（虛擬的，沒有任何真錢）、等級、戰績、任務、簽到、設定。只存在這支手機裡
+import { CAPS } from './rules.js';
 export const KEY = 'paizhuo-save', RELIEF = { to: 3000, times: 3 }, SIGN = [500, 800, 1200, 1600, 2000, 3000, 6000];
 export const TASKS = [
   { id: 'play', n: '玩 5 局', ev: 'play', goal: 5, coin: 800 }, { id: 'win', n: '贏 2 局', ev: 'win', goal: 2, coin: 1000 }, { id: 'five', n: '出 3 次五張牌型', ev: 'five', goal: 3, coin: 800 }, { id: 'bomb', n: '出一次鐵支或同花順', ev: 'bomb', goal: 1, coin: 1500 }, { id: 'chain', n: '接成 2 條龍', ev: 'chain', goal: 2, coin: 1000 }, { id: 'off', n: '接龍脫手一次', ev: 'off', goal: 1, coin: 1500 }
@@ -6,9 +7,9 @@ export const TASKS = [
 const TITLES = [[1, '練習生'], [3, '牌桌新秀'], [5, '人氣牌友'], [8, '接牌高手'], [11, '牌壇主角'], [15, '金牌大咖'], [20, '一代牌王'], [26, '傳奇巨星']];
 export const level = xp => { const n = Math.floor(Math.sqrt(xp / 20)) + 1, a = 20 * (n - 1) ** 2, b = 20 * n ** 2; return { n, at: (xp - a) / (b - a), left: b - xp, t: TITLES.findLast(x => x[0] <= n)[1] }; };
 const stat = () => ({ n: 0, w: 0, run: 0, best: 0, max: 0 });
-export const fresh = () => ({ v: 1, name: '', star: 'xiaomi', coins: 10000, xp: 0, st: { big2: stat(), sev: stat() }, day: { d: '', c: {}, got: [], help: 0 }, sign: { d: '', n: 0 }, own: { back: ['red'], scene: ['auto'] }, use: { back: 'red', scene: 'auto' }, set: { voice: .9, sfx: .8, music: .45, secs: 20, speed: 1, auto: 1 }, last: { k: 'big2', room: 0, rule: 'home', swap: 0, cap: 'must' }, seen: {} });
+export const fresh = () => ({ v: 1, name: '', star: 'xiaomi', coins: 10000, xp: 0, st: { big2: stat(), sev: stat() }, day: { d: '', c: {}, got: [], help: 0 }, sign: { d: '', n: 0 }, own: { back: ['red'], scene: ['auto'] }, use: { back: 'red', scene: 'auto' }, set: { voice: .9, sfx: .8, music: .45, secs: 20, speed: 1, auto: 1 }, last: { k: 'big2', room: 0, rule: 'home', swap: 0, cap: CAPS[0] }, seen: {} });
 const fill = (a, b) => { for (const k in a) { if (b?.[k] === undefined || b[k] === null) continue; if (Array.isArray(a[k])) { if (Array.isArray(b[k])) a[k] = b[k]; } else if (typeof a[k] === 'object') { if (typeof b[k] === 'object') Object.keys(a[k]).length ? fill(a[k], b[k]) : a[k] = b[k]; } else if (typeof b[k] === typeof a[k] && (typeof b[k] !== 'number' || Number.isFinite(b[k]))) a[k] = b[k]; } return a; };
-export const revive = t => { try { return fill(fresh(), JSON.parse(t)); } catch { return fresh(); } };
+export const revive = t => { try { const s = fill(fresh(), JSON.parse(t)); if (!CAPS.includes(s.last.cap)) s.last.cap = CAPS[0]; return s; } catch { return fresh(); } };
 export const load = () => { try { return revive(localStorage.getItem(KEY)); } catch { return fresh(); } };
 export const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 不能存就只玩這一次 */ } };
 // 打到一半的牌局：關掉再打開可以接著打。存壞了就當作沒有

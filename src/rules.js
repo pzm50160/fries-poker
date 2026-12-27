@@ -35,11 +35,11 @@ export function combos(h, five = true) {
 
 // ── 一局的進行 ─────────────────────────
 const deck = rnd => { const d = Array.from({ length: 52 }, (_, i) => i); for (let i = 51; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; };
-// cap：大老二有人「拉」（剩一張）時的規矩，每一家都算，不只他的上家（使用者 2026-12-27 指定）。must 單張一定要出最大、pay 可以不出最大但他贏了要一個人賠三家、free 不管
-export const CAPS = ['must', 'pay', 'free'];
+// cap：大老二有人「拉」（剩一張）時的規矩，每一家都算，不只他的上家（使用者 2026-12-27 指定）。free 不管（預設）、pay 可以不出最大，但他贏了要一個人賠三家。以前還有「必須頂大」，使用者同一天拿掉了；舊存檔留著的一律當作不管
+export const CAPS = ['free', 'pay'];
 // 現在有沒有別人拉了，而且這一輪他還能出
 const pulled = v => v.left.some((n, p) => n === 1 && p !== v.me && !v.out?.[p]);
-export function start(k, rnd = Math.random, cap = 'must') {
+export function start(k, rnd = Math.random, cap = CAPS[0]) {
   const d = deck(rnd), n = 4, hands = Array.from({ length: n }, (_, i) => sort(k, d.slice(i * 13, i * 13 + 13))), lead = k === 'sev' ? id(SUITS[Math.floor(rnd() * 4)] + '7') : C3, turn = hands.findIndex(h => h.includes(lead));   // lead：這一局一定要先出的牌。排七每局抽一張 7
   return { k, n, lead, hands, turn, first: turn, log: [], end: 0, ...(k === 'sev' ? { row: [null, null, null, null], cov: hands.map(() => []) } : { cap, top: null, out: hands.map(() => false) }) };
 }
@@ -50,12 +50,12 @@ export function why(v, c) {
   if (v.end) return '這一局已經結束了'; if (v.turn !== v.me) return '還沒輪到你'; if (c.some(x => !v.hand.includes(x))) return '你沒有這張牌';
   if (v.k === 'sev') { if (c.length !== 1) return '一次出一張'; if (!v.log.length) return c[0] === v.lead ? '' : `第一張要出${name(v.lead)}`; return fits(v.row, c[0]) || !v.hand.some(x => fits(v.row, x)) ? '' : '還有牌可以出，不能蓋牌'; }
   if (!c.length) return v.top ? '' : '輪到你先出，不能過'; const t = type(c); if (!t) return '這樣湊不成牌型'; if (!v.log.length && !c.includes(v.lead)) return `第一手要有${name(v.lead)}`; if (v.top && !beats(type(v.top.c), t)) return BIG[t.t] || t.t === type(v.top.c).t ? '比桌上的小' : `桌上是${TYPE[type(v.top.c).t]}，牌型不一樣`;
-  return (v.cap || 'must') === 'must' && t.t === 'one' && pulled(v) && c[0] !== Math.max(...v.hand) ? '有人只剩一張，單張要出最大的' : '';
+  return '';
 }
 // 每個人只拿得到自己的牌；別人蓋了什麼也看不到，打完才全部攤開
 export function view(s, me) {
   const v = { k: s.k, n: s.n, lead: s.lead, me, turn: s.turn, first: s.first, end: s.end, hand: s.hands[me], left: s.hands.map(h => h.length), log: s.log.map(x => x.cover && x.p !== me && !s.end ? { p: x.p, cover: 1 } : x), next: nextOf(s) };
-  if (s.k === 'sev') Object.assign(v, { row: s.row, mine: s.cov[me], covs: s.cov.map(c => c.length), must: !!s.log.length && !s.end && !s.hands[me].some(c => fits(s.row, c)) }); else Object.assign(v, { cap: s.cap || 'must', top: s.top, out: s.out });
+  if (s.k === 'sev') Object.assign(v, { row: s.row, mine: s.cov[me], covs: s.cov.map(c => c.length), must: !!s.log.length && !s.end && !s.hands[me].some(c => fits(s.row, c)) }); else Object.assign(v, { cap: CAPS.includes(s.cap) ? s.cap : CAPS[0], top: s.top, out: s.out });
   if (s.end) Object.assign(v, { hands: s.hands, cov: s.cov }); return v;
 }
 // 能出的每一手。大老二沒得壓、排七沒得接，都是空的

@@ -35,7 +35,7 @@ function resume(g, no) {
 function home() { $('#hall').hidden = false; F.weather('light'); A.music('hall'); A.cast([me.star]); save(); draw(); if (!me.coins) setTimeout(() => ACT.purse(), 500); }
 const seg = (k, v, l) => `<div class="seg" data-k="${k}">${l.map(([x, n]) => `<button data-do="seg" data-v="${x}" class="${String(x) === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 // 有人「拉」（剩一張）時，單張沒出最大怎麼辦
-const CAPN = { must: '必須頂大', pay: '沒頂包賠', free: '不管' }, CAPT = { must: '單張只能出最大的', pay: '可以不出最大，但他贏了，你一個人賠三家', free: '想出什麼就出什麼' };
+const CAPN = { free: '不管', pay: '沒頂，輸了包賠' }, CAPT = { pay: '可以不出最大，但他贏了，你一個人賠三家', free: '想出什麼就出什麼' };
 const mult = R => [['over', 'overX', v => `剩 ${v + 1} 張以上（剛好 ${v} 張不算）`], ['', 'twoX', () => '手上還有老二'], ['', 'allX', () => '13 張都沒出'], ['', 'lastX', () => '贏家用老二收尾'], ['', 'c3X', () => '贏家用梅花 3 收尾']].filter(([, x]) => R[x] > 1).map(([a, x, f]) => `<li>${f(R[a])}：<b>×${R[x]}</b></li>`).join('');
 const sevs = R => `<li>${R.diff ? '付的是跟贏家的分數差' : '蓋幾分就付幾分'}。例：贏家蓋 5 分、你蓋 24 分，你付 <b>${R.diff ? 24 - 5 : 24}</b></li><li>接成一條龍 <b>+${R.chain}</b> 分</li>${R.offPt ? `<li>脫手（一張都沒蓋）<b>+${R.offPt}</b> 分、全蓋 <b>+${R.allPt}</b> 分</li>` : ''}<li>輸家蓋 ${R.bust + 1} 分以上（剛好 ${R.bust} 分不算）：<b>×${R.bustX}</b></li><li>贏家脫手：<b>×${R.offX}</b>，用 7 脫手：<b>×${R.off7X}</b></li><li>有人 13 張全蓋算他贏，其他人：<b>×${R.allX}</b></li><li>同分時，先到那個分數的人贏</li>`;
 const gain = (n, from) => { save(); A.sfx('coins'); const a = spot(from); F.burst('coin', a.x, a.y, 22, { up: 1, v: 620 }); toast(`${COIN} +${num(n)}`); const u = $('#table .s0 .plate span'); if (u) u.textContent = num(me.coins); };
@@ -78,7 +78,7 @@ function stat() {
   sheet('我的戰績', `<div class="stats"><div class="statme"><div class="ava">${face(me.star, 'smug')}</div><b>${esc(nick())}</b><i>${lv.n} 級・${lv.t}</i><small>再 ${lv.left} 經驗升級</small></div>${Object.entries(GAMES).map(box).join('')}</div>`);
 }
 const HOW = {
-  big2: ['有梅花 3 的人先出，第一手要包含梅花 3', '可以出單張、一對、三條、順子、葫蘆、鐵支、同花順', '後面的人要出一樣的牌型、更大的牌；鐵支和同花順什麼都能壓', '大小：2 最大，再來 A、K、Q…3 最小；花色黑桃＞紅心＞方塊＞梅花', '順子比最後一張，A-2-3-4-5 最小；只有 2-3-4-5-6 比 2，最大', '備用區：先選牌再按「移牌」，可以把牌分到右邊放', '過了，這一輪就不能再出', '有人剩一張（拉）時，每一家單張都要出最大。開桌可以選：必須頂大、沒頂包賠（他贏了，沒出最大的人賠三家）、不管'],
+  big2: ['有梅花 3 的人先出，第一手要包含梅花 3', '可以出單張、一對、三條、順子、葫蘆、鐵支、同花順', '後面的人要出一樣的牌型、更大的牌；鐵支和同花順什麼都能壓', '大小：2 最大，再來 A、K、Q…3 最小；花色黑桃＞紅心＞方塊＞梅花', '順子比最後一張，A-2-3-4-5 最小；只有 2-3-4-5-6 比 2，最大', '備用區：先選牌再按「移牌」，可以把牌分到右邊放', '過了，這一輪就不能再出', '有人剩一張（拉）時，開桌可以選：不管（想出什麼就出什麼）、沒頂輸了包賠（單張沒出最大又讓他贏，就一個人賠三家）'],
   sev: ['每局抽一張 7，有那張的人先出', '每種花色從 7 往兩邊接：8、9、10…K，和 6、5、4…A', '有牌能接就一定要出', '沒牌能接，要選一張蓋起來；蓋的牌要扣分，A 是 1 分、K 是 13 分', '大家的牌都出完或蓋完，分數最高的贏', '備用區：把牌往右拖，或按「移牌」再點牌，可以先放一邊，要出再出']
 };
 function help() {
@@ -91,7 +91,7 @@ function rooms(k) {
   const c = sheet(GAMES[k].n, html(), { room: b => { const i = +b.dataset.i; if (me.coins < ROOMS[i].need) return toast(`${ROOMS[i].n}要帶 ${num(ROOMS[i].need)} 金幣才能坐`); o.room = i; re(); }, seg: b => { const x = b.parentElement.dataset.k; o[x] = x === 'swap' ? +b.dataset.v : b.dataset.v; re(); }, go: () => { c(); sit(o); } }, 'wide');
 }
 const ACT = { set: () => setPanel(), acct: () => acctPanel(), task: () => taskPanel(), quick: () => sit(), game: b => rooms(b.dataset.k), purse, sign: signIn, shop, role, stat, help, net: () => N.door(), trip: () => tell({ pz: 'bye' }) };
-N.init({ CAPN, GAMES, ROOMS, seg, fresh, table, home, name: () => me.name, mine: () => ({ name: nick(), star: me.star, title: V.level(me.xp).t, coins: me.coins }), setMe: (name, star) => { me.name = name; me.star = star; save(); A.cast([star]); draw(); }, last: () => me.last, setLast: o => { Object.assign(me.last, { k: o.k, rule: o.rule, swap: o.swap, cap: o.cap || 'must' }); save(); } });
+N.init({ CAPN, GAMES, ROOMS, seg, fresh, table, home, name: () => me.name, mine: () => ({ name: nick(), star: me.star, title: V.level(me.xp).t, coins: me.coins }), setMe: (name, star) => { me.name = name; me.star = star; save(); A.cast([star]); draw(); }, last: () => me.last, setLast: o => { Object.assign(me.last, { k: o.k, rule: o.rule, swap: o.swap, cap: o.cap }); save(); } });
 export function start() {
   A.set(me.set); save(); $('#hall').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (!b) return; A.unlock(); A.sfx('tap'); ACT[b.dataset.h](b); }); home(); acct.sync(); prepare(); const g = V.loadGame(), code = new URLSearchParams(location.search).get('room'), seat = V.loadSeat(); if (inside()) hello().then(t => { draw(); const ok = g && ROOMS[g.room]; if (t?.go === 'join') N.joinRoom(t.code); else if (t?.go === 'open') ok ? resume(g, () => N.openRoom()) : N.openRoom(); else if (ok) resume(g); }); else if (/^\d{6}$/.test(code || '') && g?.net?.code !== code) N.invited(code); else if (g && ROOMS[g.room]) resume(g); else if (seat) N.back(seat); onFit(() => $('#hall').hidden || draw());
   document.addEventListener('visibilitychange', () => { acct.sync(); if (!document.hidden && me.day.d !== V.date()) { save(); draw(); } });
