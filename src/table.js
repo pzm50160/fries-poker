@@ -12,12 +12,13 @@ const cx = () => stage.W / 2, reach = () => Math.min(330, stage.W * .235), PLAY 
 const seatAt = p => { const e = $(p ? `#table .m${p} .fig` : '#table .s0 .plate'); return e ? spot(e) : { x: cx(), y: 360 }; };
 function place(c, x, y, o = {}) { const e = T.el[c], w = T.was[c] ??= {}, set = (k, v, f) => { if (w[k] !== v) { w[k] = v; f(v); } }; T.at[c] = { x, y }; set('t', `translate(${(x - 60).toFixed(1)}px,${(y - 84).toFixed(1)}px) rotate(${(o.r || 0).toFixed(1)}deg) scale(${o.s || 1})`, v => { e.style.transform = v; }); set('z', o.z || 1, v => { e.style.zIndex = v; }); set('d', (o.d || 0) | 0, v => { e.style.setProperty('--d', v + 'ms'); }); set('c', `card ${o.up ? 'up' : ''} ${o.cls || ''}`, v => { e.className = v; }); }
 const inHand = (c, x, z, y) => { const on = T.sel.has(c), dim = T.can && !T.can.has(c); place(c, x, y - (on ? 30 : 0), { up: 1, z, cls: `mine q ${on ? 'on' : ''} ${dim ? 'dim' : ''} ${T.glow.has(c) ? 'new' : ''} ${T.can?.has(c) && T.k === 'sev' ? 'ok' : ''}` }); }, layHand = () => T.k === 'sev' ? sevHand() : bigHand();
-// 大老二手牌：刁起來的一組一組放左邊，中間留空；右邊是備用區，移牌或裡面有牌才出現
+// 大老二手牌：刁起來的一組一組放左邊，跟旁邊的牌隔開 24（牌寬 120，從牌邊算）；組太多放不下時才縮小空隙；右邊是備用區，移牌或裡面有牌才出現
 function bigHand() {
-  const h = T.s.hands[0], nest = T.nest.map(g => g.filter(c => h.includes(c))).filter(g => g.length), gap = 30, t = $('#table .tray'); T.nest = nest;
-  const area = on => { const l = h.filter(c => T.side.has(c) === on), g = nest.filter(x => l.includes(x[0])), used = g.flat(), rest = B.sort(T.k, l.filter(c => !used.includes(c))); return [...g, ...(rest.length ? [rest] : [])]; }, a = area(false), b = area(true), zone = !!b.length || T.moving, num = g => g.flat().length, holes = g => Math.max(0, g.length - 1) * gap;
-  const between = zone ? 34 + (a.length ? 120 : 0) : 0, steps = Math.max(0, num(a) - 1) + Math.max(0, num(b) - 1), step = Math.min(90, (stage.W - 176 - holes(a) - holes(b) - between) / Math.max(1, steps)), long = g => Math.max(0, num(g) - 1) * step + holes(g);
-  let x = cx() - (long(a) + between + long(b)) / 2, z = 200; const row = g => { for (const l of g) { for (const c of l) { inHand(c, x, z++, 584); x += step; } x += gap; } }, x0 = x + long(a) + between; row(a); x = x0; z = 230; row(b); t.hidden = !zone; t.style.left = x0 - 70 + 'px'; t.style.width = long(b) + 140 + 'px';
+  const h = T.s.hands[0], nest = T.nest.map(g => g.filter(c => h.includes(c))).filter(g => g.length), t = $('#table .tray'); T.nest = nest;
+  const area = on => { const l = h.filter(c => T.side.has(c) === on), g = nest.filter(x => l.includes(x[0])), used = g.flat(), rest = B.sort(T.k, l.filter(c => !used.includes(c))); return [...g, ...(rest.length ? [rest] : [])]; }, a = area(false), b = area(true), zone = !!b.length || T.moving, num = g => g.flat().length, holes = g => Math.max(0, g.length - 1);
+  const between = zone ? 34 + (a.length ? 120 : 0) : 0, gaps = holes(a) + holes(b), steps = Math.max(0, num(a) - 1) + Math.max(0, num(b) - 1) - gaps, room = stage.W - 176 - between; let jump = 144, step = Math.min(90, (room - gaps * jump) / Math.max(1, steps)); if (gaps && step < 46) { step = 46; jump = (room - steps * step) / gaps; }
+  const long = g => Math.max(0, num(g) - 1 - holes(g)) * step + holes(g) * jump;
+  let x = cx() - (long(a) + between + long(b)) / 2, z = 200; const row = g => { for (const l of g) { for (const c of l) { inHand(c, x, z++, 584); x += step; } x += jump - step; } }, x0 = x + long(a) + between; row(a); x = x0; z = 230; row(b); t.hidden = !zone; t.style.left = x0 - 70 + 'px'; t.style.width = long(b) + 140 + 'px';
 }
 // 接龍手牌：左邊原本的，右邊備用區；備用區空的時候，移牌或拖牌才出現
 function sevHand() {

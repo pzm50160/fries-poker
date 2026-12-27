@@ -1,5 +1,5 @@
 // 大廳：選遊戲、選桌子、任務、簽到、商店、換角色、戰績、玩法、設定
-import { $, $$, sheet, ask, toast, num, esc, big, onFit, spot } from './ui.js'; import * as A from './sound.js'; import * as F from './fx.js'; import * as V from './save.js'; import * as B from './rules.js'; import { CAST, star } from './cast.js'; import { face, COLOR } from './face.js'; import { faceUrl, backUrl, BACKS, prepare } from './cards.js'; import { SCENES, FELT, backdrop, mascot, COIN } from './scene.js'; import { open, now } from './table.js'; import { HOME, STAR } from './score.js'; import * as N from './friends.js'; import { account } from './account.js'; import { trip, inside, hello, tell } from './trip.js';
+import { $, $$, calm, sheet, ask, toast, num, esc, big, onFit, spot } from './ui.js'; import * as A from './sound.js'; import * as F from './fx.js'; import * as V from './save.js'; import * as B from './rules.js'; import { CAST, star } from './cast.js'; import { face, COLOR } from './face.js'; import { faceUrl, backUrl, BACKS, prepare } from './cards.js'; import { SCENES, FELT, backdrop, mascot, COIN } from './scene.js'; import { open, now } from './table.js'; import { HOME, STAR } from './score.js'; import * as N from './friends.js'; import { account } from './account.js'; import { trip, inside, hello, tell } from './trip.js';
 const me = V.today(V.load()), save = () => { me.day.d === V.date() || V.today(me); V.save(me); acct.later(); };
 // 雲端有新的（另一支手機打的）：大廳重畫；牌桌上只改自己的金幣
 const acct = account({ me, changed: d => { V.today(me); V.save(me); const T = now(); if (T && !T.net) { T.seats[0].coins += d; const u = $('#table .s0 .plate span'); if (u) u.textContent = num(T.seats[0].coins); } draw(); } });
@@ -32,7 +32,7 @@ async function table(o) {
 function resume(g, no) {
   const s = g.s, c = sheet('上一局還沒打完', `<p class="say">${GAMES[s.k].n}・${ROOMS[g.room].n}，你手上還有 ${s.hands[0].length} 張。</p><div class="btns"><button class="btn blue" data-do="n">不打了</button><button class="btn" data-do="y">接著打</button></div>`, { n: () => { V.keepGame(null); c(); no?.(); }, y: () => { c(); g.seats[0].coins = me.coins; if (g.net) return N.openRoom(g); table({ k: s.k, swap: g.swap, cap: s.cap, rule: g.rule, room: g.room, seats: g.seats, game: g }); } }, 'small must');
 }
-function home() { $('#hall').hidden = false; F.weather('light'); A.music('hall'); A.cast([me.star]); save(); draw(); if (!me.coins) setTimeout(() => ACT.purse(), 500); }
+function home() { $('#hall').hidden = false; F.weather('light'); calm(() => { if (!$('#hall').hidden) { A.music('hall'); A.cast([me.star]); } }); save(); draw(); if (!me.coins) setTimeout(() => ACT.purse(), 500); }
 const seg = (k, v, l) => `<div class="seg" data-k="${k}">${l.map(([x, n]) => `<button data-do="seg" data-v="${x}" class="${String(x) === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 // 有人「拉」（剩一張）時，單張沒出最大怎麼辦
 const CAPN = { free: '不管', pay: '沒頂，輸了包賠' }, CAPT = { pay: '可以不出最大，但他贏了，你一個人賠三家', free: '想出什麼就出什麼' };

@@ -1,5 +1,7 @@
 // 舞台大小、彈出視窗、提示字。舞台固定 720 高，照螢幕比例縮放；手機直拿時整個畫面轉 90 度，橫著玩
 import * as A from './sound.js';
+// 等畫面上的字和圖都到了才做（聲音檔很大，不要跟畫面搶網路）
+export const calm = f => document.readyState === 'complete' ? f() : addEventListener('load', f, { once: true });
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const num = n => Math.round(n).toLocaleString('en-US'), sign = n => (n > 0 ? '+' : '') + num(n);
 export const stage = { W: 1280, scale: 1, turned: false }; const later = []; export const onFit = f => later.push(f);
