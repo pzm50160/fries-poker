@@ -1,5 +1,5 @@
 // 大廳：選遊戲、選桌子、任務、簽到、商店、換角色、戰績、玩法、設定
-import { $, $$, calm, sheet, ask, toast, num, esc, big, onFit, spot } from './ui.js'; import * as A from './sound.js'; import * as F from './fx.js'; import * as V from './save.js'; import * as B from './rules.js'; import { CAST, star } from './cast.js'; import { face, COLOR } from './face.js'; import { faceUrl, backUrl, BACKS, prepare } from './cards.js'; import { SCENES, FELT, backdrop, mascot, COIN } from './scene.js'; import { open, now } from './table.js'; import { HOME, STAR } from './score.js'; import * as N from './friends.js'; import { account } from './account.js'; import { trip, inside, hello, tell } from './trip.js';
+import { $, $$, calm, sheet, ask, toast, num, esc, big, onFit, spot } from './ui.js'; import * as A from './sound.js'; import * as F from './fx.js'; import * as V from './save.js'; import * as B from './rules.js'; import { CAST, star } from './cast.js'; import { face, COLOR } from './face.js'; import { faceUrl, backUrl, BACKS, prepare } from './cards.js'; import { SCENES, FELT, backdrop, mascot, COIN } from './scene.js'; import { open, now } from './table.js'; import { HOME, STAR } from './score.js'; import * as N from './friends.js'; import { account } from './account.js'; import { trip, inside, hello, tell } from './trip.js'; import { giftBox, takeGift, bossList, bossPanel } from './gifts.js';
 const me = V.today(V.load()), save = () => { me.day.d === V.date() || V.today(me); V.save(me); acct.later(); };
 // 雲端有新的（另一支手機打的）：大廳重畫；牌桌上只改自己的金幣
 const acct = account({ me, changed: d => { V.today(me); V.save(me); const T = now(); if (T && !T.net) { T.seats[0].coins += d; const u = $('#table .s0 .plate span'); if (u) u.textContent = num(T.seats[0].coins); } draw(); } });
@@ -26,7 +26,7 @@ function sit(o = me.last) {
 let going = false;
 async function table(o) {
   if (going) return; going = true; const slow = setTimeout(() => toast('洗牌中，馬上開桌…', 5000), 250); await Promise.race([prepare(), new Promise(r => setTimeout(r, 5000))]); clearTimeout(slow); going = false; $('#toast').className = '';
-  const r = ROOMS[o.room]; $('#pop').innerHTML = ''; $('#hall').hidden = true; $('#hall').innerHTML = ''; open({ done: home, ...o, base: r.base, need: r.need || 1, ai: r.ai, me, save, panel: (k, done) => PANEL[k](done), fresh: s => fresh(s, r) });
+  const r = ROOMS[o.room]; $('#pop').innerHTML = ''; $('#hall').hidden = true; $('#hall').innerHTML = ''; open({ done: home, ...o, base: r.base, need: r.need || 1, ai: o.ai ?? r.ai, me, save, panel: (k, done) => PANEL[k](done), fresh: s => fresh(s, r) });
 }
 // 上次打到一半：問要不要接著打
 function resume(g, no) {
@@ -50,8 +50,9 @@ function taskPanel(done) {
 }
 const PANEL = { set: setPanel, task: taskPanel };
 function purse() {
-  if (me.coins >= V.RELIEF.to) return sheet('金幣', `<p class="say">你有 <b>${num(me.coins)}</b> 金幣。</p><p class="say">金幣是遊戲裡的分數，不能買也不能換錢。簽到、做任務、贏牌都會變多。</p>`, {}, 'small');
-  const left = V.RELIEF.times - me.day.help, c = sheet('救濟金', `<div class="center">${mascot('lose')}<p class="say">金幣補到 ${num(V.RELIEF.to)}，今天還能領 ${left} 次</p></div><div class="btns"><button class="btn" data-do="ok" ${left ? '' : 'disabled'}>${left ? '領取' : '明天再來'}</button></div>`, { ok: b => { const n = V.relief(me); if (n) gain(n, b); c(); draw(); } }, 'small');
+  const more = { gift: takeGift(acct, (n, b) => { gain(n, b); draw(); }), login: (b, close) => { close(); acctPanel(); } };
+  if (me.coins >= V.RELIEF.to) return sheet('金幣', `<p class="say">你有 <b>${num(me.coins)}</b> 金幣。</p><p class="say">金幣是遊戲裡的分數，不能買也不能換錢。簽到、做任務、贏牌都會變多。</p>${giftBox(acct)}`, more, 'small');
+  const left = V.RELIEF.times - me.day.help, c = sheet('救濟金', `<div class="center">${mascot('lose')}<p class="say">金幣補到 ${num(V.RELIEF.to)}，今天還能領 ${left} 次</p></div><div class="btns"><button class="btn" data-do="ok" ${left ? '' : 'disabled'}>${left ? '領取' : '明天再來'}</button></div>${giftBox(acct)}`, { ...more, ok: b => { const n = V.relief(me); if (n) gain(n, b); c(); draw(); } }, 'small');
 }
 function signIn() {
   const can = V.canSign(me), i = V.signDay(me), days = V.SIGN.map((x, j) => `<div class="${(can ? j < i : j < (i || V.SIGN.length)) ? 'past' : ''} ${can && j === i ? 'now' : ''}"><span>第 ${j + 1} 天</span>${COIN}<b>${num(x)}</b></div>`).join('');
@@ -69,7 +70,7 @@ function role() {
 }
 // 帳號：登入、建立、登出
 function acctPanel() {
-  const w = acct.who(); if (w) { const c = sheet('我的帳號', `<div class="acct"><p class="say"><b>${esc(w.name)}</b>　已登入</p><p class="note">金幣、等級、戰績會自動存到雲端。換手機時用同一個名字和密碼登入就有。</p><p class="note">上次存好：${new Date(w.at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })}</p><div class="btns"><button class="btn blue" data-do="out">登出</button><button class="btn" data-do="now">馬上存</button></div></div>`, { now: async b => { b.disabled = true; const ok = await acct.sync(); c(); toast(ok ? '存好了' : acct.who() ? '連不上網路，先存在這支手機' : '這支手機已經被登出，請重新登入'); }, out: async b => { b.disabled = true; try { await acct.out(); c(); toast('已登出，金幣都存好了'); home(); } catch (e) { b.disabled = false; toast(e.message, 2600); } } }, 'small'); return; }
+  const w = acct.who(); if (w) { const c = sheet('我的帳號', `<div class="acct"><p class="say"><b>${esc(w.name)}</b>　已登入</p><p class="note">金幣、等級、戰績會自動存到雲端。換手機時用同一個名字和密碼登入就有。</p><p class="note">上次存好：${new Date(w.at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })}</p><div class="btns"><button class="btn blue" data-do="out">登出</button><button class="btn" data-do="now">馬上存</button></div></div>`, { now: async b => { b.disabled = true; const ok = await acct.sync(); c(); toast(ok ? '存好了' : acct.who() ? '連不上網路，先存在這支手機' : '這支手機已經被登出，請重新登入'); }, out: async b => { b.disabled = true; try { await acct.out(); c(); toast('已登出，金幣都存好了'); home(); } catch (e) { b.disabled = false; toast(e.message, 2600); } } }, 'small'); bossList(acct).then(l => { if (!l || !c.el.isConnected) return; const b = document.createElement('button'); b.className = 'btn teal'; b.textContent = '管理金幣'; b.onclick = () => { A.sfx('tap'); c(); bossPanel(acct, l); }; $('.btns', c.el).prepend(b); }); return; }
   const go = f => async b => { const [n, p] = $$('input', c.el).map(e => e.value.trim()); if (!n) return toast('先填名字'); if (!/^\d{6}$/.test(p)) return toast('密碼要 6 個數字'); if (f === 'login' && (me.st.big2.n || me.st.sev.n) && !await ask('換成帳號裡的金幣？', `登入後會改用帳號裡的金幣和戰績，這支手機現在的 ${num(me.coins)} 金幣不會加進去。`, '登入', '先不要')) return; b.disabled = true; try { await acct[f](n, p); V.today(me); save(); c(); toast(f === 'join' ? '帳號建好了，金幣會自動存' : `歡迎回來，${esc(n)}`, 2200); home(); } catch (e) { b.disabled = false; toast(e.message, 2600); } };
   const c = sheet('登入', `<div class="acct"><label>名字<input type="text" maxlength="8" autocomplete="username" placeholder="1～8 個字"></label><label>密碼<input type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="6 個數字"></label><p class="note">第一次玩按「建立帳號」，會把現在的金幣存進去。<br>密碼忘了找不回來，請記好；不要用提款卡或別的地方在用的密碼。</p><div class="btns"><button class="btn blue" data-do="join">建立帳號</button><button class="btn" data-do="login">登入</button></div></div>`, { join: b => go('join')(b), login: b => go('login')(b) }, 'small');
 }

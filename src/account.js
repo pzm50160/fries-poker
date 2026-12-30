@@ -14,6 +14,7 @@ export function merge(base, a, b) {
   m.coins = Math.max(0, a.coins + b.coins - base.coins - twice); return copy(m);
 }
 const SAY = { taken: '這個名字已經有人用了，換一個', wrong: '名字或密碼不對', hold: '密碼錯太多次，10 分鐘後再試', busy: '現在太多人在建立帳號，晚點再試', bad: '名字 1～8 個字，密碼 6 個數字', off: '連不上網路，等一下再試', none: '登入功能還沒開通' };
+const GIFT = { nocode: '沒有這個禮包碼，看看有沒有打錯', got: '這個禮包碼你領過了', off: '這個禮包碼已經停用了', late: '這個禮包碼過期了', full: '這個禮包碼已經被領完了', out: '這支手機已經被登出，請重新登入' };
 export async function rpc(f, a) {
   let r; try { r = await fetch(`${RELAY_URL}/rest/v1/rpc/${f}`, { method: 'POST', keepalive: true, headers: { apikey: RELAY_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(a), signal: AbortSignal.timeout(12000) }); } catch { throw new Error(SAY.off); }
   if (r.status === 404) throw new Error(SAY.none); if (!r.ok) throw new Error(SAY.off); return r.status === 204 ? null : r.json();
@@ -39,6 +40,10 @@ export function account({ me, changed, rpc: call = rpc, box = shelf }) {
   return {
     who: () => A && { name: A.name, at: A.at }, sync, later() { if (!A) return; clearTimeout(timer); timer = setTimeout(sync, 1500); },
     async join(name, pin) { enter(await call('pz_join', { p_name: name, p_pin: pin, p_data: { ...pick(me), name: me.name || name } })); }, async login(name, pin) { enter(await call('pz_login', { p_name: name, p_pin: pin })); },
+    // 用登入的身分呼叫；被登出就改成沒登入
+    async call(f, a) { if (!A) return { err: 'out' }; const who = A.name, r = await call(f, { p_name: who, p_token: A.token, ...a }); if (r?.err === 'out' && A?.name === who) { keep(null); changed(0); } return r; },
+    // 領禮包碼：不管回什麼都對一次帳，上次領到了卻沒收到回音的也會補進來
+    async gift(code) { if (!A) throw new Error('先登入才能領禮包碼'); const r = await this.call('pz_redeem', { p_code: code }); await sync(); if (r.err) throw new Error(GIFT[r.err] || SAY.off); return r; },
     async out() { if (!A) return; const ok = await sync(); if (!A) return; if (!ok) throw new Error('連不上網路，還沒存好，先不登出'); const { name, token } = A; keep(null); put(fresh()); await Promise.resolve(call('pz_out', { p_name: name, p_token: token })).catch(() => {}); }
   };
 }
