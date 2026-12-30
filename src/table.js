@@ -11,7 +11,8 @@ const el = (cls, html = '', to) => { const e = document.createElement('div'); e.
 const cx = () => stage.W / 2, reach = () => Math.min(330, stage.W * .235), PLAY = p => [[cx(), 376], [cx() + reach(), 286], [cx(), 226], [cx() - reach(), 286]][p];
 const seatAt = p => { const e = $(p ? `#table .m${p} .fig` : '#table .s0 .plate'); return e ? spot(e) : { x: cx(), y: 360 }; };
 function place(c, x, y, o = {}) { const e = T.el[c], w = T.was[c] ??= {}, set = (k, v, f) => { if (w[k] !== v) { w[k] = v; f(v); } }; T.at[c] = { x, y }; set('t', `translate(${(x - 60).toFixed(1)}px,${(y - 84).toFixed(1)}px) rotate(${(o.r || 0).toFixed(1)}deg) scale(${o.s || 1})`, v => { e.style.transform = v; }); set('z', o.z || 1, v => { e.style.zIndex = v; }); set('d', (o.d || 0) | 0, v => { e.style.setProperty('--d', v + 'ms'); }); set('c', `card ${o.up ? 'up' : ''} ${o.cls || ''}`, v => { e.className = v; }); }
-const inHand = (c, x, z, y) => { const on = T.sel.has(c), dim = T.can && !T.can.has(c); place(c, x, y - (on ? 30 : 0), { up: 1, z, cls: `mine q ${on ? 'on' : ''} ${dim ? 'dim' : ''} ${T.glow.has(c) ? 'new' : ''} ${T.can?.has(c) && T.k === 'sev' ? 'ok' : ''}` }); }, layHand = () => T.k === 'sev' ? sevHand() : bigHand();
+// 接龍沒牌可接、要蓋牌時：整手都灰，選到的那張才亮（灰的照樣點得到）
+const inHand = (c, x, z, y) => { const on = T.sel.has(c), cover = T.can && T.k === 'sev' && T.v?.must, dim = cover ? !on : T.can && !T.can.has(c); place(c, x, y - (on ? 30 : 0), { up: 1, z, cls: `mine q ${on ? 'on' : ''} ${dim ? 'dim' : ''} ${T.glow.has(c) ? 'new' : ''} ${T.can?.has(c) && T.k === 'sev' && !cover ? 'ok' : ''}` }); }, layHand = () => T.k === 'sev' ? sevHand() : bigHand();
 // 大老二手牌：刁起來的一組一組放左邊，跟旁邊的牌隔開 24（牌寬 120，從牌邊算）；組太多放不下時才縮小空隙；右邊是備用區，移牌或裡面有牌才出現
 function bigHand() {
   const h = T.s.hands[0], nest = T.nest.map(g => g.filter(c => h.includes(c))).filter(g => g.length), t = $('#table .tray'); T.nest = nest;
