@@ -38,10 +38,13 @@ const deck = rnd => { const d = Array.from({ length: 52 }, (_, i) => i); for (le
 // cap：大老二有人「拉」（剩一張）時的規矩，每一家都算，不只他的上家（使用者 2026-12-27 指定）。free 不管（預設）、pay 可以不出最大，但他贏了要一個人賠三家。以前還有「必須頂大」，使用者同一天拿掉了；舊存檔留著的一律當作不管
 export const CAPS = ['free', 'pay'];
 // 現在有沒有別人拉了，而且這一輪他還能出
-const pulled = v => v.left.some((n, p) => n === 1 && p !== v.me && !v.out?.[p]);
-export function start(k, rnd = Math.random, cap = CAPS[0]) {
+const pulled = v => v.left.some((n, p) => n === 1 && p !== v.me && !(v.again ? passed(v, p) : v.out?.[p]));
+// PASS 後還能再出時：這一家這一輪是不是已經 PASS 了。只剩一張還 PASS，就是壓不過，桌上的牌又只會越來越大
+const passed = (v, p) => { let n = 0, y = false; for (const x of v.log) { if (x.c.length) { n = 0; if (x.p === p) y = false; } else { n++; if (x.p === p) y = true; if (n === v.n - 1) y = false; } } return y; };
+// again（大老二）：0 PASS 了這一輪就不能再出；1 有人再出牌，PASS 過的輪到時還能出
+export function start(k, rnd = Math.random, cap = CAPS[0], again = 0) {
   const d = deck(rnd), n = 4, hands = Array.from({ length: n }, (_, i) => sort(k, d.slice(i * 13, i * 13 + 13))), lead = k === 'sev' ? id(SUITS[Math.floor(rnd() * 4)] + '7') : C3, turn = hands.findIndex(h => h.includes(lead));   // lead：這一局一定要先出的牌。排七每局抽一張 7
-  return { k, n, lead, hands, turn, first: turn, log: [], end: 0, ...(k === 'sev' ? { row: [null, null, null, null], cov: hands.map(() => []) } : { cap, top: null, out: hands.map(() => false) }) };
+  return { k, n, lead, hands, turn, first: turn, log: [], end: 0, ...(k === 'sev' ? { row: [null, null, null, null], cov: hands.map(() => []) } : { cap, again: again ? 1 : 0, top: null, out: hands.map(() => false) }) };
 }
 const fits = (row, c) => { const r = row[su(c)], v = val(c); return v === 7 || !!r && (v === r[0] - 1 || v === r[1] + 1); };
 const nextOf = s => { let q = s.turn; do q = (q + 1) % s.n; while (s.out?.[q]); return q; };
@@ -55,7 +58,7 @@ export function why(v, c) {
 // 每個人只拿得到自己的牌；別人蓋了什麼也看不到，打完才全部攤開
 export function view(s, me) {
   const v = { k: s.k, n: s.n, lead: s.lead, me, turn: s.turn, first: s.first, end: s.end, hand: s.hands[me], left: s.hands.map(h => h.length), log: s.log.map(x => x.cover && x.p !== me && !s.end ? { p: x.p, cover: 1 } : x), next: nextOf(s) };
-  if (s.k === 'sev') Object.assign(v, { row: s.row, mine: s.cov[me], covs: s.cov.map(c => c.length), must: !!s.log.length && !s.end && !s.hands[me].some(c => fits(s.row, c)) }); else Object.assign(v, { cap: CAPS.includes(s.cap) ? s.cap : CAPS[0], top: s.top, out: s.out });
+  if (s.k === 'sev') Object.assign(v, { row: s.row, mine: s.cov[me], covs: s.cov.map(c => c.length), must: !!s.log.length && !s.end && !s.hands[me].some(c => fits(s.row, c)) }); else Object.assign(v, { cap: CAPS.includes(s.cap) ? s.cap : CAPS[0], again: s.again ? 1 : 0, top: s.top, out: s.out });
   if (s.end) Object.assign(v, { hands: s.hands, cov: s.cov }); return v;
 }
 // 能出的每一手。大老二沒得壓、排七沒得接，都是空的
@@ -71,7 +74,7 @@ export function apply(s, p, c, cover) {
     if (!cover && (!s.log.length || fits(s.row, c[0]))) { const u = su(c[0]), v = val(c[0]), r = s.row[u]; n.row = s.row.map((y, i) => i === u ? (r ? [Math.min(r[0], v), Math.max(r[1], v)] : [7, 7]) : y); if (n.row[u][0] === 1 && n.row[u][1] === 13) x.run = 1; } else { x.cover = 1; n.cov = s.cov.map((y, i) => i === p ? [...y, c[0]] : y); }
     n.log.push(x); n.end = n.hands.every(h => !h.length) ? 1 : 0; let q = p; if (!n.end) do q = (q + 1) % n.n; while (!n.hands[q].length); n.turn = q; return n;
   }
-  n.log.push(x); if (!c.length) n.out = s.out.map((o, i) => o || i === p); else { n.top = x; if (!n.hands[p].length) { n.end = 1; return n; } }
+  n.log.push(x); if (!c.length) n.out = s.out.map((o, i) => o || i === p); else { n.top = x; if (s.again) n.out = s.out.map(() => false); if (!n.hands[p].length) { n.end = 1; return n; } }
   n.turn = nextOf(n); if (n.top.p === n.turn) { n.top = null; n.out = s.out.map(() => false); } return n;
 }
 // 包賠的規則下，現在是不是非出最大的單張不可（不出，拉的人贏了就要賠三家）
@@ -81,7 +84,7 @@ export function blame(s) {
   const end = s.log.at(-1); if (s.k !== 'big2' || s.cap !== 'pay' || !s.end || end.c.length !== 1) return -1;
   let top = null, out = new Set(), who = -1; const last = s.log.slice(0, -1).findLastIndex(x => x.p === end.p);   // last：贏家上一次出手，從那之後他就只剩一張
   s.log.slice(0, -1).forEach((x, i) => {
-    if (!top && x.p !== end.p) who = -1; if (x.c.length) top = x; else out.add(x.p);   // 別人領出新的一輪，前一輪的不算
+    if (!top && x.p !== end.p) who = -1; if (x.c.length) { top = x; if (s.again) out = new Set(); } else out.add(x.p);   // 別人領出新的一輪，前一輪的不算
     if (i > last && top?.c.length === 1 && Math.max(...s.hands[x.p]) > top.c[0]) who = x.p;
     if (out.size === s.n - 1) { top = null; out = new Set(); }
   }); return who;
@@ -106,12 +109,35 @@ function need(h, deep = 2) {
   const two = g.filter(x => x.length === 2), low = two[0] || g.find(x => x.length === 3); for (const a of g) { if (a.length === 3) { const b = two[0] || g.find(x => x !== a && x.length === 3); if (b) seen.push([...a, ...b.slice(0, 2)]); } if (a.length === 4) { const x = g.find(y => y.length === 1) || low; if (x) seen.push([...a, x[0]]); } }
   for (const c of seen) best = Math.min(best, weak(c) + need(without(h, c), deep - 1)); return best;
 }
-function big2(v) {
-  let all = moves(v); if (!all.length) return []; const win = all.find(c => c.length === v.hand.length); if (win) return win;
-  if (v.left[v.next] === 1 || tight(v)) { const max = Math.max(...v.hand); if (tight(v) && v.top) return [max]; all = all.filter(c => c.length > 1 || c[0] === max); if (!all.length) return []; }   // 下家剩一張，或沒頂要包賠：單張只出最大的
-  const few = Math.min(...v.left.filter((_, i) => i !== v.me)), base = need(v.hand), hot = few <= 3 ? 1 : 0, now = v.top;
-  const list = all.map(c => { const t = type(c), top = c.filter(x => rk(x) === 12).length, a = c.filter(x => rk(x) === 11).length, five = c.length === 5; let s = need(without(v.hand, c)); if (now) s += hot ? 0 : BIG[t.t] ? .9 : five ? 0 : top * .75 + a * .2; else { s += hot ? -(t.v / 400) : top * .5; if (v.left[v.next] === 1 && t.t === 'one') s += 2; else if (few <= 2 && c.length <= few) s += .5; } return { c, s }; }).sort((a, b) => a.s - b.s || Math.max(...a.c) - Math.max(...b.c));
-  return now && list[0].s > base - (hot ? -.6 : .15) ? [] : list[0].c;
+// 還沒看過的牌：不在自己手上、也還沒打出來。人也記得住老二出了幾張
+const unseen = v => { const o = new Set(v.hand); for (const x of v.log) for (const c of x.c) o.add(c); return Array.from({ length: 52 }, (_, i) => i).filter(c => !o.has(c)); };
+// 猜剩一兩張的那家拿什麼：把可能的牌全列出來，照他從那時起對什麼喊過 PASS 調整可能性。
+// 剩兩張的人大約一半是對子（電腦對打幾千局數出來的）；對子的人遇到單張多半捨不得拆，兩張單的人壓得過就會出
+function guess(v, p, pool) {
+  const no = []; let top = null; for (const x of v.log) { if (x.c.length) { top = type(x.c); if (x.p === p) no.length = 0; } else if (x.p === p && top) no.push(top); }
+  if (v.left[p] === 1) return pool.map(c => ({ h: [c], w: no.some(t => t.t === 'one' && c > t.v) ? .03 : 1 }));
+  const l = pool.flatMap((a, i) => pool.slice(i + 1).map(b => ({ h: [a, b], two: rk(a) === rk(b), w: 1 }))), n = l.filter(x => x.two).length; if (n && n < l.length) for (const x of l) if (x.two) x.w = (l.length - n) / n;
+  for (const x of l) for (const t of no) if (t.t === 'one' ? x.h[1] > t.v : t.t === 'two' && x.two && x.h[1] > t.v) x.w *= t.t === 'one' && x.two ? .6 : .06; return l;
+}
+// 桌上是這一手的話，剩一兩張的人剛好可以出完的機會有多大
+const slip = (v, g, c) => { const t = type(c); let ok = 1; for (const { p, l, sum } of g) if (c.length === v.left[p]) ok *= 1 - l.reduce((a, x) => a + (type(x.h)?.t === t.t && x.h.at(-1) > t.v ? x.w : 0), 0) / sum; return 1 - ok; };
+// 這一手別人壓不壓得過。鐵支、同花順很少見，不算進去
+function boss(v, c, pool) { const t = type(c), most = Math.max(...v.left.filter((_, i) => i !== v.me)); if (most < c.length) return true; if (t.t === 'one') return !pool.some(x => x > t.v); if (t.t === 'two') return !pool.some((x, i) => x > t.v && i && rk(pool[i - 1]) === rk(x)); return false; }
+// 拿著牌權能不能一路出完：除了最後一手，其他都沒人壓得過。回傳第一手要出什麼
+function sweep(v, h, pool, seen = new Set()) { const k = h.join(); if (type(h)) return h; if (seen.has(k)) return null; seen.add(k); return combos(h).find(c => boss(v, c, pool) && sweep(v, without(h, c), pool, seen)) || null; }
+// lv：0 新手（不猜牌、不記牌，會挑到次好的）、1 普通（會猜牌，偶爾挑到次好的）、2 高手。不管哪一種，有落單的小牌壓得過都會出，不會亂喊 PASS
+// pass：多花多少力氣還願意出；大家都剩超過 till 張時，老二要留（keep），之後就積極用（two），免得沒出到加倍；risk：怕剩一兩張的人順勢出完；own：怕他拿到牌權。數字是電腦對打幾萬局比出來的
+const MIND = { pass: 1, two: .7, keep: 2, till: 8, ace: .35, risk: 6, own: 2, slack: [3, 1.2] };
+function big2(v, lv = 2, rnd = Math.random) {
+  let all = moves(v); if (!all.length) return []; const win = all.find(c => c.length === v.hand.length); if (win) return win; const M = MIND, now = v.top, max = Math.max(...v.hand), pool = lv ? unseen(v) : [];
+  if (v.left[v.next] === 1 || tight(v)) { if (now?.c.length === 1) return max > now.c[0] ? [max] : []; if (!now) { const l = all.filter(c => c.length > 1 || c[0] === max); if (l.length) all = l; } }   // 下家剩一張，或沒頂要包賠：單張只出最大的
+  if (lv && v.hand.length <= (lv > 1 ? 9 : 5)) { if (!now) { const c = sweep(v, v.hand, pool); if (c && all.some(x => x.join() === c.join())) return c; } else { const c = all.find(c => boss(v, c, pool) && sweep(v, without(v.hand, c), pool)); if (c) return c; } }
+  const foe = v.left.map((n, p) => p).filter(p => p !== v.me), few = Math.min(...foe.map(p => v.left[p])), hot = few <= 3, base = need(v.hand), can = p => !now || p !== now.p && !(v.again ? passed(v, p) : v.out[p]);
+  const g = lv ? foe.filter(p => v.left[p] <= 2 && (can(p) || p === now?.p)).map(p => { const l = guess(v, p, pool); return { p, l, sum: l.reduce((a, x) => a + x.w, 0) || 1 }; }) : [], live = g.filter(x => can(x.p)), danger = c => live.length ? M.risk * slip(v, live, c) : 0;
+  const list = all.map(c => { const t = type(c), top = c.filter(x => rk(x) === 12).length, a = c.filter(x => rk(x) === 11).length, five = c.length === 5; let s = need(without(v.hand, c)) + danger(c);
+    if (now) s += hot ? 0 : BIG[t.t] ? .9 : five ? 0 : top * (few > M.till ? M.keep : M.two) + a * M.ace; else { s += hot ? -(t.v / 400) : top * .5; if (v.left[v.next] === 1 && t.t === 'one') s += 2; else if (!lv && few <= 2 && c.length <= few) s += .5; } return { c, s, q: s + (lv > 1 ? 0 : rnd() * M.slack[lv]) }; }), best = Math.min(...list.map(x => x.s)); list.sort((a, b) => a.q - b.q || Math.max(...a.c) - Math.max(...b.c));
+  if (!now) return list[0].c; const o = g.find(x => x.p === now.p), lead = !o ? 0 : v.left[now.p] === 1 ? 1 : o.l.reduce((a, x) => a + (x.two ? x.w : 0), 0) / o.sum;   // 放給剩一兩張的人拿牌權，他多半就出完了
+  return best > base + M.pass + danger(now.c) + M.own * lead ? [] : list[0].c;
 }
 function sev(v) {
   const l = moves(v), same = (c, dir) => v.hand.filter(x => su(x) === su(c) && x !== c && (dir > 0 ? val(x) > val(c) : val(x) < val(c)));
@@ -119,7 +145,7 @@ function sev(v) {
   const good = c => { const w = val(c), side = d => { const mine = same(c, d), out = d > 0 ? 13 - w : w - 1; return mine.reduce((a, x) => a + 4 + val(x), 0) - (out - mine.length) * 2.2; }; return w === 7 ? side(1) + side(-1) : side(w > 7 ? 1 : -1) + (w === 1 || w === 13 ? -1 : 0); };
   return l.sort((a, b) => good(b[0]) - good(a[0]))[0];
 }
-export const bot = v => v.k === 'sev' ? sev(v) : big2(v);
+export const bot = (v, lv = 2, rnd = Math.random) => v.k === 'sev' ? sev(v) : big2(v, lv, rnd);
 // 給真人的提示：能出就一定給一手，喊過要自己決定
 export function hint(v) { const l = moves(v); if (!l.length) return []; const b = bot(v); if (b.length) return b; return l.map(c => ({ c, s: need(without(v.hand, c)) })).sort((a, b) => a.s - b.s)[0].c; }
 // 牌型按鈕：每一種牌型有哪幾手。輪到我時只留能出的；同樣大小只留一手（留最不拆牌的），拆得最少的排前面

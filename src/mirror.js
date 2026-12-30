@@ -8,7 +8,7 @@ export function turned(v, g) {
 }
 // 從轉好的內容擺出一整桌（可以是打到一半）
 export function mirror(v) {
-  const s = { k: v.k, n: v.n, lead: v.lead, turn: v.turn, first: v.first, end: v.end, log: v.log, ...(v.k === 'sev' ? { row: v.row } : { cap: v.cap, top: v.top, out: v.out }) }; if (v.end) return { ...s, hands: v.hands, ...(v.k === 'sev' ? { cov: v.cov } : {}) };
+  const s = { k: v.k, n: v.n, lead: v.lead, turn: v.turn, first: v.first, end: v.end, log: v.log, ...(v.k === 'sev' ? { row: v.row } : { cap: v.cap, again: v.again, top: v.top, out: v.out }) }; if (v.end) return { ...s, hands: v.hands, ...(v.k === 'sev' ? { cov: v.cov } : {}) };
   const seen = new Set([...v.hand, ...v.log.flatMap(x => x.c || [])]), pool = Array.from({ length: 52 }, (_, i) => i).filter(c => !seen.has(c)), take = n => pool.splice(0, n);
   s.hands = v.left.map((n, p) => p ? take(n) : v.hand); if (v.k !== 'sev') return s;
   s.cov = v.covs.map((n, p) => p ? take(n) : v.mine); const at = [0, 0, 0, 0]; s.log = v.log.map(x => x.cover && !x.c ? { ...x, c: [s.cov[x.p][at[x.p]++]] } : x); return s;

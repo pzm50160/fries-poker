@@ -2,12 +2,12 @@
 import { CAPS } from './rules.js';
 export const KEY = 'paizhuo-save', RELIEF = { to: 3000, times: 3 }, SIGN = [500, 800, 1200, 1600, 2000, 3000, 6000];
 export const TASKS = [
-  { id: 'play', n: '玩 5 局', ev: 'play', goal: 5, coin: 800 }, { id: 'win', n: '贏 2 局', ev: 'win', goal: 2, coin: 1000 }, { id: 'five', n: '出 3 次五張牌型', ev: 'five', goal: 3, coin: 800 }, { id: 'bomb', n: '出一次鐵支或同花順', ev: 'bomb', goal: 1, coin: 1500 }, { id: 'chain', n: '接成 2 條龍', ev: 'chain', goal: 2, coin: 1000 }, { id: 'off', n: '接龍脫手一次', ev: 'off', goal: 1, coin: 1500 }
+  { id: 'play', n: '玩 5 局', ev: 'play', goal: 5, coin: 800 }, { id: 'win', n: '贏 2 局', ev: 'win', goal: 2, coin: 1000 }, { id: 'five', n: '出 3 次五張牌型', ev: 'five', goal: 3, coin: 800 }, { id: 'bomb', n: '出一次鐵支或同花順', ev: 'bomb', goal: 1, coin: 1500 }, { id: 'chain', n: '接成 2 條龍', ev: 'chain', goal: 2, coin: 1000 }, { id: 'off', n: '接龍脫手一次', ev: 'off', goal: 1, coin: 1500 }, { id: 'toss', n: '牌桌上送 2 次東西', ev: 'toss', goal: 2, coin: 400 }, { id: 'serve', n: '薯條店招呼 5 位客人', ev: 'serve', goal: 5, coin: 500 }, { id: 'push', n: '推幣機投 20 枚', ev: 'push', goal: 20, coin: 600 }
 ];
 const TITLES = [[1, '練習生'], [3, '牌桌新秀'], [5, '人氣牌友'], [8, '接牌高手'], [11, '牌壇主角'], [15, '金牌大咖'], [20, '一代牌王'], [26, '傳奇巨星']];
 export const level = xp => { const n = Math.floor(Math.sqrt(xp / 20)) + 1, a = 20 * (n - 1) ** 2, b = 20 * n ** 2; return { n, at: (xp - a) / (b - a), left: b - xp, t: TITLES.findLast(x => x[0] <= n)[1] }; };
 const stat = () => ({ n: 0, w: 0, run: 0, best: 0, max: 0 });
-export const fresh = () => ({ v: 1, name: '', star: 'xiaomi', coins: 10000, xp: 0, st: { big2: stat(), sev: stat() }, day: { d: '', c: {}, got: [], help: 0 }, sign: { d: '', n: 0 }, own: { back: ['red'], scene: ['auto'] }, use: { back: 'red', scene: 'auto' }, set: { voice: .9, sfx: .8, music: .45, secs: 20, speed: 1, auto: 1 }, last: { k: 'big2', room: 0, rule: 'home', swap: 0, cap: CAPS[0] }, seen: {} });
+export const fresh = () => ({ v: 1, name: '', star: 'xiaomi', coins: 10000, xp: 0, st: { big2: stat(), sev: stat() }, day: { d: '', c: {}, got: [], help: 0 }, sign: { d: '', n: 0 }, own: { back: ['red'], scene: ['auto'], wear: ['none'], frame: ['none'] }, use: { back: 'red', scene: 'auto', wear: 'none', frame: 'none' }, stall: { up: { fry: 1, sign: 0, seat: 0, crew: 0, van: 0, ice: 0 }, at: 0, sum: 0, hour: 0, met: 0 }, week: { d: '', won: 0, n: 0 }, set: { voice: .9, sfx: .8, music: .45, secs: 20, speed: 1, auto: 1, memo: 1 }, last: { k: 'big2', room: 0, rule: 'home', swap: 0, cap: CAPS[0], again: 0 }, seen: {} });
 const fill = (a, b) => { for (const k in a) { if (b?.[k] === undefined || b[k] === null) continue; if (Array.isArray(a[k])) { if (Array.isArray(b[k])) a[k] = b[k]; } else if (typeof a[k] === 'object') { if (typeof b[k] === 'object') Object.keys(a[k]).length ? fill(a[k], b[k]) : a[k] = b[k]; } else if (typeof b[k] === typeof a[k] && (typeof b[k] !== 'number' || Number.isFinite(b[k]))) a[k] = b[k]; } return a; };
 export const revive = t => { try { const s = fill(fresh(), JSON.parse(t)); if (!CAPS.includes(s.last.cap)) s.last.cap = CAPS[0]; return s; } catch { return fresh(); } };
 export const load = () => { try { return revive(localStorage.getItem(KEY)); } catch { return fresh(); } };
@@ -30,7 +30,9 @@ export const claim = (s, id) => { const t = ready(s).find(x => x.id === id); if 
 export const canSign = s => s.sign.d !== s.day.d, signDay = s => s.sign.d && (s.sign.d === s.day.d || next(s.sign.d) === s.day.d) ? s.sign.n % SIGN.length : 0;
 export const sign = s => { if (!canSign(s)) return 0; const i = signDay(s), c = SIGN[i]; s.sign = { d: s.day.d, n: i + 1 }; s.coins += c; return c; };
 export const relief = s => { if (s.coins >= RELIEF.to || s.day.help >= RELIEF.times) return 0; const c = RELIEF.to - s.coins; s.coins = RELIEF.to; s.day.help++; return c; };
-export const record = (s, k, d) => { const t = s.st[k]; t.n++; if (d > 0) { t.w++; t.run++; t.best = Math.max(t.best, t.run); t.max = Math.max(t.max, d); } else t.run = 0; };
+// 這週贏的金幣，好友排行榜用。大家都用台灣時間的週一重新算，跟 db/pot.sql 一樣
+export const monday = (t = Date.now()) => { const d = new Date(t + 8 * 3600e3); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+export const record = (s, k, d, now) => { const m = monday(now); if (s.week.d !== m) s.week = { d: m, won: 0, n: 0 }; s.week.n++; if (d > 0) s.week.won += d; const t = s.st[k]; t.n++; if (d > 0) { t.w++; t.run++; t.best = Math.max(t.best, t.run); t.max = Math.max(t.max, d); } else t.run = 0; };
 export const buy = (s, kind, x) => { if (!s.own[kind].includes(x.id)) { if (s.coins < x.p) return false; s.coins -= x.p; s.own[kind].push(x.id); } s.use[kind] = x.id; return true; };
 // 把輸贏換成金幣：輸家最多賠光
 export const pay = (tot, coins, base) => { const d = tot.map((t, i) => t < 0 ? -Math.min(-t * base, coins[i]) || 0 : 0), w = tot.findIndex(t => t > 0); if (w >= 0) d[w] = -d.reduce((a, b) => a + b, 0) || 0; return { d, broke: d.map((x, i) => x < 0 && coins[i] + x <= 0) }; };
