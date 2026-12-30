@@ -7,7 +7,7 @@ const waiter = o => { const l = new Set(); return { until: f => new Promise((ok,
 export const CLOSED = Symbol('房間關了');
 
 // 大家要同一版才能一起打：規則或傳的內容有改，這個數字就加一。有人還開著舊畫面時，兩邊都會被告知要重新整理
-const EDITION = 2;
+const EDITION = 3;
 // me: { id, name, star, title, coins }；fresh(座位)：生一個電腦；seats：房主重開時帶回來的座位
 export function host({ link, code, me, opts, fresh, seats, phase, game = 0, beat = 4000, edition = EDITION, lost = LOST }) {
   const H = { host: true, code, opts, seats: seats || [{ ...me }, null, null, null], phase: phase || (seats ? 'play' : 'lobby'), wait: [], over: null, game }, w = waiter(H), heard = new Map(), asks = new Map(), gave = new Map(); let cur = null, rv = Date.now(), q = rv;   // q：牌局第幾份，rv：房間狀態第幾份，game：第幾盤（換玩法就換一盤）。從現在的時間起算，房主重開也只會變大

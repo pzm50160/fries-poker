@@ -38,7 +38,7 @@ const seg = (k, v, l) => `<div class="seg" data-k="${k}">${l.map(([x, n]) => `<b
 // 有人「拉」（剩一張）時，單張沒出最大怎麼辦
 const CAPN = { free: '不管', pay: '沒頂，輸了包賠' }, CAPT = { pay: '可以不出最大，但他贏了，你一個人賠三家', free: '想出什麼就出什麼' };
 const mult = R => [['over', 'overX', v => `剩 ${v + 1} 張以上（剛好 ${v} 張不算）`], ['', 'twoX', () => '手上還有老二'], ['', 'allX', () => '13 張都沒出'], ['', 'lastX', () => '贏家用老二收尾'], ['', 'c3X', () => '贏家用梅花 3 收尾']].filter(([, x]) => R[x] > 1).map(([a, x, f]) => `<li>${f(R[a])}：<b>×${R[x]}</b></li>`).join('');
-const sevs = R => `<li>${R.diff ? '付的是跟贏家的分數差' : '蓋幾分就付幾分'}。例：贏家蓋 5 分、你蓋 24 分，你付 <b>${R.diff ? 24 - 5 : 24}</b></li><li>接成一條龍 <b>+${R.chain}</b> 分</li>${R.offPt ? `<li>脫手（一張都沒蓋）<b>+${R.offPt}</b> 分、全蓋 <b>+${R.allPt}</b> 分</li>` : ''}<li>輸家蓋 ${R.bust + 1} 分以上（剛好 ${R.bust} 分不算）：<b>×${R.bustX}</b></li><li>贏家脫手：<b>×${R.offX}</b>，用 7 脫手：<b>×${R.off7X}</b></li><li>有人 13 張全蓋算他贏，其他人：<b>×${R.allX}</b></li><li>同分時，先到那個分數的人贏</li>`;
+const sevs = R => `<li>${R.diff ? '付的是跟贏家的分數差' : '蓋幾分就付幾分'}。例：贏家蓋 5 分、你蓋 24 分，你付 <b>${R.diff ? 24 - 5 : 24}</b></li><li>接成一條龍 <b>+${R.chain}</b> 分</li>${R.offPt ? `<li>脫手（一張都沒蓋）<b>+${R.offPt}</b> 分、全蓋 <b>+${R.allPt}</b> 分</li>` : ''}<li>輸家蓋 ${R.bust + 1} 分以上（剛好 ${R.bust} 分不算）：<b>×${R.bustX}</b></li><li>贏家脫手：<b>×${R.offX}</b>，用 7 脫手：<b>×${R.off7X}</b></li><li>有人 13 張全蓋算他贏（比脫手還大），其他人：<b>×${R.allX}</b></li>${R.offWin ? '<li>有人脫手就<b>一定是他贏</b>；兩個人都脫手，接龍多的贏，一樣多就先脫手的贏</li><li>沒人脫手就比總分，同分時先到那個分數的人贏</li>' : '<li>同分時，先到那個分數的人贏</li>'}`;
 const gain = (n, from) => { save(); A.sfx('coins'); const a = spot(from); F.burst('coin', a.x, a.y, 22, { up: 1, v: 620 }); toast(`${COIN} +${num(n)}`); const u = $('#table .s0 .plate span'); if (u) u.textContent = num(me.coins); };
 function setPanel(done) {
   const s = me.set, pct = v => Math.round(v * 100), bar = (k, n) => `<label class="row"><span>${n}</span><input type="range" min="0" max="100" value="${pct(s[k])}" data-k="${k}"><b>${pct(s[k])}</b></label>`;
@@ -81,7 +81,7 @@ function stat() {
 }
 const HOW = {
   big2: ['有梅花 3 的人先出，第一手要包含梅花 3', '可以出單張、一對、三條、順子、葫蘆、鐵支、同花順', '後面的人要出一樣的牌型、更大的牌；鐵支和同花順什麼都能壓', '大小：2 最大，再來 A、K、Q…3 最小；花色黑桃＞紅心＞方塊＞梅花', '順子比最後一張，A-2-3-4-5 最小；只有 2-3-4-5-6 比 2，最大', '備用區：先選牌再按「移牌」，可以把牌分到右邊放', '過了，這一輪就不能再出', '有人剩一張（拉）時，開桌可以選：不管（想出什麼就出什麼）、沒頂輸了包賠（單張沒出最大又讓他贏，就一個人賠三家）'],
-  sev: ['每局抽一張 7，有那張的人先出', '每種花色從 7 往兩邊接：8、9、10…K，和 6、5、4…A', '有牌能接就一定要出', '沒牌能接，要選一張蓋起來；蓋的牌要扣分，A 是 1 分、K 是 13 分', '大家的牌都出完或蓋完，分數最高的贏', '備用區：把牌往右拖，或按「移牌」再點牌，可以先放一邊，要出再出']
+  sev: ['每局抽一張 7，有那張的人先出', '每種花色從 7 往兩邊接：8、9、10…K，和 6、5、4…A', '有牌能接就一定要出', '沒牌能接，要選一張蓋起來；蓋的牌要扣分，A 是 1 分、K 是 13 分', '大家的牌都出完或蓋完，就開始算分', '備用區：把牌往右拖，或按「移牌」再點牌，可以先放一邊，要出再出']
 };
 function help() {
   let tab = 'big2'; const score = R => `<ul>${tab === 'big2' ? mult(R.big2) : sevs(R.sev)}</ul>`, html = () => `<div class="tabs"><button data-do="tab" data-t="big2" class="${tab === 'big2' ? 'on' : ''}">大老二</button><button data-do="tab" data-t="sev" class="${tab === 'sev' ? 'on' : ''}">接龍</button></div><div class="rules"><div><h3>怎麼玩</h3><ul>${HOW[tab].map(x => `<li>${x}</li>`).join('')}</ul></div><div><h3>算分</h3>${tab === 'big2' ? '<p>輸家剩幾張就輸幾張，符合就一直乘：</p>' : ''}<h4>我家規則</h4>${score(HOME)}<h4>明星規則</h4>${score(STAR)}</div></div>`;
