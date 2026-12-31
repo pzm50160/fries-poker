@@ -19,6 +19,7 @@ export const MACHINES = [
 export const machine = id => MACHINES.find(m => m.id === id) || MACHINES[0];
 // 轉盤：小獎、大獎是機台倒金幣，中獎掉一座 30 層的金幣塔；決勝要登入才有，轉到了再抽八分之一，中了拿走大家共用的彩池（資料庫抽，db/pot.sql，機率一樣）
 export const PRIZE = { small: { n: '小獎', rain: 10, odds: .56 }, mid: { n: '中獎', add: 'h30', tall: 30, odds: .31 }, big: { n: '特獎', rain: 120, odds: .1 }, jack: { n: '共用大獎' } }, FINAL = { one: 8, per: .00008, max: .2, rain: 60 };   // per：上次開獎後每投一枚，轉到決勝的機會加多少
+export const POOL = { coin: 1, hour: 100 };   // 共用大獎：每投一枚漲多少、放著每小時漲多少金幣（要跟 db/pot.sql 一樣，測試會對）
 export const PAIL = { full: 50, gifts: [[20, 78], [30, 16], [50, 6]] }, CHAIN = { 24: 2, 36: 4, 50: 8 };   // 被收走的存進薯條桶，滿 50 枚就大放送：倒回 20、30 或整桶 50 枚（後面的數字是多常出現）；推板來回一次掉幾枚就多送幾枚
 // 不會一直摃龜：拉霸連摃 DRY 次，下一次一定中
 export const DRY = 3;
