@@ -17,9 +17,9 @@ export const MACHINES = [
   { id: 'gem', n: '鑽石礦坑', s: '閃電特別多，還有鑽石', side: 184, well: 104, odds: { b: 1 / 1200, g: 1 / 500, s: 1 / 150, r: 1 / 400, k: 1 / 60, h: 1 / 700, z: 1 / 360, t: 1 / 280, x: 1 / 280, d: 1 / 2200 }, reel: { pair: 310, coin: 6, box: 4, big: 2, egg: 3, ball: 8, guard: 13, push: 40, twice: 1, seven: 2 } }
 ];
 export const machine = id => MACHINES.find(m => m.id === id) || MACHINES[0];
-// 轉盤：小獎、大獎是機台倒金幣，中獎掉一座 30 層的金幣塔；決勝要登入才有，轉到了再抽八分之一，中了拿走大家共用的彩池（資料庫抽，db/pot.sql，機率一樣）
-export const PRIZE = { small: { n: '小獎', rain: 10, odds: .56 }, mid: { n: '中獎', add: 'h30', tall: 30, odds: .31 }, big: { n: '特獎', rain: 120, odds: .1 }, jack: { n: '共用大獎' } }, FINAL = { one: 8, per: .0004, max: .5, rain: 60 };   // per：上次開獎後每投一枚，轉到決勝的機會加多少
-export const POOL = { coin: 1, hour: 100 };   // 共用大獎：每投一枚漲多少、放著每小時漲多少金幣（要跟 db/pot.sql 一樣，測試會對）
+// 轉盤：小獎、大獎是機台倒金幣，中獎掉一座 30 層的金幣塔；薯王戰要登入才有，轉到了再抽八分之一，中了拿走大家共用的彩池（資料庫抽，db/pot.sql，機率一樣）
+export const PRIZE = { small: { n: '小獎', rain: 10, odds: .56 }, mid: { n: '中獎', add: 'h30', tall: 30, odds: .31 }, big: { n: '特獎', rain: 120, odds: .1 }, jack: { n: '薯王巨獎' } }, FINAL = { n: '薯王戰', one: 8, per: .0004, max: .5, rain: 60 };   // per：上次開獎後每投一枚，轉到薯王戰的機會加多少
+export const POOL = { coin: 1, hour: 100 };   // 薯王巨獎（大家共用）：每投一枚漲多少、放著每小時漲多少金幣（要跟 db/pot.sql 一樣，測試會對）
 export const PAIL = { full: 50, gifts: [[20, 78], [30, 16], [50, 6]] }, CHAIN = { 24: 2, 36: 4, 50: 8 };   // 被收走的存進薯條桶，滿 50 枚就大放送：倒回 20、30 或整桶 50 枚（後面的數字是多常出現）；推板來回一次掉幾枚就多送幾枚
 // 不會一直摃龜：拉霸連摃 DRY 次，下一次一定中
 export const DRY = 3;
