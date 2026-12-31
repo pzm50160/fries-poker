@@ -50,8 +50,10 @@ export async function fortune({ me, save, done }) {
     if (fg) { g.save(); g.beginPath(); g.rect(0, top, WIDE, H - top); g.clip(); feature(X, Y, ch, t); g.restore(); } else {
       g.save(); g.beginPath(); g.rect(0, top, WIDE, H - top); g.clip();
       for (let i = 0; i < G.COLS; i++) {
+        // 停住的金幣佔著的格子不轉：後面有圖案經過，會以為有東西被壓住沒算到
+        g.save(); g.beginPath(); g.rect(i * CW, top, CW, H - top); for (let q = 0; q < G.ROWS; q++) if (stuck[q * G.COLS + i]) g.rect(i * CW, Y(q) - ch / 2, CW, ch); g.clip('evenodd');
         const r = reels[i], f = r ? r.f : 0, fast = r && r.speed > 13; for (let n = Math.floor(f) - 1; n <= Math.ceil(f) + G.ROWS; n++) { const y = top + (n - f + .5) * ch; if (y < top - ch || y > H + ch) continue; const [k, v] = r ? r.see(n) : [grid[(G.ROWS - 1 - n) * G.COLS + i]]; if (!k) continue; const id = (G.ROWS - 1 - n) * G.COLS + i; if (!r && stuck[id]) continue;
-          if (fast) g.drawImage(blur(k === 'o' ? medalOf(v) : k), (i + .5) * CW - 62, y - 104, 124, 208); else { const on = hl?.cells.includes(id); if (hl && !on) g.globalAlpha = .38; put(k, (i + .5) * CW, y, on ? 1 + Math.sin(t * 9) * .06 : 1, v); g.globalAlpha = 1; } } }
+          if (fast) g.drawImage(blur(k === 'o' ? medalOf(v) : k), (i + .5) * CW - 62, y - 104, 124, 208); else { const on = hl?.cells.includes(id); if (hl && !on) g.globalAlpha = .38; put(k, (i + .5) * CW, y, on ? 1 + Math.sin(t * 9) * .06 : 1, v); g.globalAlpha = 1; } } g.restore(); }
       for (const q in stuck) { const i = +q, p = pop[i] ?? 1, z = p < 1 ? 1 + Math.sin(p * Math.PI) * .32 : 1 + Math.sin(t * 4 + i) * .015; g.globalAlpha = .5 + Math.sin(t * 5 + i) * .2; g.globalCompositeOperation = 'lighter'; g.drawImage(glow, X(i) - 88, Y(Math.floor(i / 5)) - 88, 176, 176); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; put('o', X(i), Y(Math.floor(i / 5)), z, stuck[i]); }
       if (hl) for (const i of hl.cells) ring(X(i) - CW / 2 + 5, Y(Math.floor(i / 5)) - ch / 2 + 4, CW - 10, ch - 8, t);
       g.drawImage(shade, 0, top, WIDE, H - top); g.restore(); if (heat >= 0) flames(heat * CW + 6, CW - 12, top + 4, H - top - 8, t); else if (Object.keys(stuck).length >= G.NEED - 2) flames(5, WIDE - 10, top + 4, H - top - 8, t);
