@@ -10,11 +10,11 @@ export const STACK = { near: .3, tower: .52, top: 6, gift: 4, big: 14 }, NUM = {
 // 三台機台都是一枚 10 金幣，差在玩法。side：兩側開口從哪裡開始；well：前緣左右兩個沒收洞多寬；odds：每投一枚，多掉一個東西的機會；reel：拉霸各種結果（千分之幾，剩下的是沒中）
 export const REEL = { coin: { n: '金幣雨', rain: 5 }, box: { n: '寶箱', add: 'm' }, big: { n: '大金幣', add: 'b' }, egg: { n: '扭蛋', add: 'g' }, ball: { n: '薯球', add: 's' }, guard: { n: '護欄', s: 20 }, push: { n: '強力推', x: 4 }, twice: { n: '金幣加倍', d: 6 }, seven: { n: '七七七', jack: 1 } };
 const size = (k, n) => k === 'h' && n > STACK.big ? 38 : KIND[k].r;
-export const TWO = { coin: { n: '+1 枚', rain: 1, w: 4 }, box: { n: '+1 枚', rain: 1, w: 2 }, big: { n: '+2 枚', rain: 2, w: 1 }, egg: { n: '+1 枚', rain: 1, w: 4 }, ball: { n: '+1 枚', rain: 1, w: 4 }, guard: { n: '小護欄 5 秒', s: 5, w: 2 }, push: { n: '用力推一次', x: 1, w: 5 }, twice: { n: '加倍 2 秒', d: 2, w: 1 }, seven: { n: '+5 枚', rain: 5, w: .7 } };   // w：兩個一樣的時候，哪種圖案比較常出現
+export const TWO = { coin: { n: '+1 枚', rain: 1, w: 4 }, box: { n: '+1 枚', rain: 1, w: 2 }, big: { n: '+2 枚', rain: 2, w: 1 }, egg: { n: '+1 枚', rain: 1, w: 4 }, ball: { n: '+1 枚', rain: 1, w: 4 }, guard: { n: '小護欄 5 秒', s: 5, w: 2 }, push: { n: '用力推一次', x: 1, w: 5 }, twice: { n: '加倍 2 秒', d: 2, w: .3 }, seven: { n: '+5 枚', rain: 5, w: .7 } };   // w：兩個一樣的時候，哪種圖案比較常出現
 export const MACHINES = [
-  { id: 'fries', n: '薯條嘉年華', s: '颱風特別多，金幣滿天飛', side: 186, well: 134, odds: { b: 1 / 900, g: 1 / 300, s: 1 / 150, r: 1 / 400, k: 1 / 45, h: 1 / 350, t: 1 / 90, x: 1 / 280, z: 1 / 500 }, reel: { pair: 310, coin: 6, box: 4, big: 2, egg: 4, ball: 8, guard: 10, push: 40, twice: 3, seven: 2 } },
-  { id: 'toy', n: '公仔扭蛋屋', s: '扭蛋和炸彈特別多', side: 184, well: 138, odds: { b: 1 / 1200, g: 1 / 110, s: 1 / 150, r: 1 / 400, k: 1 / 45, h: 1 / 350, x: 1 / 90, t: 1 / 280, z: 1 / 500 }, reel: { pair: 310, coin: 6, box: 4, big: 1, egg: 9, ball: 8, guard: 10, push: 40, twice: 3, seven: 2 } },
-  { id: 'gem', n: '鑽石礦坑', s: '閃電特別多，還有鑽石', side: 180, well: 156, odds: { b: 1 / 1200, g: 1 / 500, s: 1 / 150, r: 1 / 400, k: 1 / 45, h: 1 / 350, z: 1 / 260, t: 1 / 280, x: 1 / 280, d: 1 / 2200 }, reel: { pair: 310, coin: 6, box: 4, big: 2, egg: 3, ball: 8, guard: 13, push: 40, twice: 3, seven: 2 } }
+  { id: 'fries', n: '薯條嘉年華', s: '颱風特別多，金幣滿天飛', side: 210, well: 72, odds: { b: 1 / 900, g: 1 / 300, s: 1 / 150, r: 1 / 400, k: 1 / 60, h: 1 / 700, t: 1 / 90, x: 1 / 280, z: 1 / 500 }, reel: { pair: 310, coin: 6, box: 4, big: 2, egg: 4, ball: 8, guard: 10, push: 40, twice: 1, seven: 2 } },
+  { id: 'toy', n: '公仔扭蛋屋', s: '扭蛋和炸彈特別多', side: 200, well: 84, odds: { b: 1 / 1200, g: 1 / 110, s: 1 / 150, r: 1 / 400, k: 1 / 60, h: 1 / 700, x: 1 / 90, t: 1 / 280, z: 1 / 500 }, reel: { pair: 310, coin: 6, box: 4, big: 2, egg: 9, ball: 8, guard: 10, push: 40, twice: 1, seven: 2 } },
+  { id: 'gem', n: '鑽石礦坑', s: '閃電特別多，還有鑽石', side: 184, well: 104, odds: { b: 1 / 1200, g: 1 / 500, s: 1 / 150, r: 1 / 400, k: 1 / 60, h: 1 / 700, z: 1 / 360, t: 1 / 280, x: 1 / 280, d: 1 / 2200 }, reel: { pair: 310, coin: 6, box: 4, big: 2, egg: 3, ball: 8, guard: 13, push: 40, twice: 1, seven: 2 } }
 ];
 export const machine = id => MACHINES.find(m => m.id === id) || MACHINES[0];
 // 轉盤：小獎、大獎是機台倒金幣，中獎掉一座 30 層的金幣塔；決勝要登入才有，轉到了再抽八分之一，中了拿走大家共用的彩池（資料庫抽，db/pot.sql，機率一樣）
@@ -26,7 +26,7 @@ export const DRY = 3;
 // 集字：這五根釘子上有字，照順序打中發亮的那個；五個都亮就進入狂熱時間（拉霸口兩倍寬、沒有紅邊、每次都中）
 export const WORD = [['薯', 20], ['條', 15], ['三', 16], ['缺', 17], ['一', 25]].map(([t, p]) => ({ t, p })), FEVER = 12;
 // 任務：隨時有一個，做到就掉一個寶箱。n 是要做幾次；see 說哪一種事算一次
-export const JOBS = { win: { t: '推下 180 枚', n: 180, see: o => o.e === 'win' }, gate: { t: '投進拉霸口 15 次', n: 15, see: o => o.e === 'gate' }, word: { t: '打亮 15 個字', n: 15, see: o => o.e === 'lit' }, stack: { t: '疊金幣 25 次', n: 25, see: o => o.e === 'stack' }, peg: { t: '打中釘子 500 次', n: 500, see: o => o.e === 'peg' }, boss: { t: '打跑薯條怪', n: 20, see: o => o.e === 'hit' } };
+export const JOBS = { win: { t: '推下 240 枚', n: 240, see: o => o.e === 'win' }, gate: { t: '投進拉霸口 20 次', n: 20, see: o => o.e === 'gate' }, word: { t: '打亮 20 個字', n: 20, see: o => o.e === 'lit' }, stack: { t: '疊金幣 32 次', n: 32, see: o => o.e === 'stack' }, peg: { t: '打中釘子 650 次', n: 650, see: o => o.e === 'peg' }, boss: { t: '打跑薯條怪', n: 20, see: o => o.e === 'hit' } };
 // 薯條怪：任務輪到牠才出來，在釘子板上左右跑，用金幣打牠。一枚只算打中一次
 export const BOSS = { h: 116, r: 30 }, boss = M => M.job.id === 'boss' ? W / 2 + 205 * Math.sin(M.g * .75) : null;
 const job = (rnd, not) => { const l = Object.keys(JOBS).filter(k => k !== not); return { id: l[Math.floor(rnd() * l.length)], n: 0 }; };
