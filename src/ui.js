@@ -1,14 +1,21 @@
-// 舞台大小、彈出視窗、提示字。舞台固定 720 高，照螢幕比例縮放；手機直拿時整個畫面轉 90 度，橫著玩
+// 舞台大小、彈出視窗、提示字。舞台固定 720 高，照螢幕比例縮放；手機直拿時整個畫面轉 90 度，橫著玩。只有自己說要直著玩的畫面（stand）不轉，舞台改成 720 寬、高度照手機
 import * as A from './sound.js';
 // 等畫面上的字和圖都到了才做（聲音檔很大，不要跟畫面搶網路）
 export const calm = f => document.readyState === 'complete' ? f() : addEventListener('load', f, { once: true });
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const num = n => Math.round(n).toLocaleString('en-US'), sign = n => (n > 0 ? '+' : '') + num(n);
-export const stage = { W: 1280, scale: 1, turned: false }; const later = []; export const onFit = f => { later.push(f); return () => { const i = later.indexOf(f); if (i >= 0) later.splice(i, 1); }; };
+// tall：直的舞台；top、low：直的時候上面瀏海、下面橫條佔掉多少
+export const stage = { W: 1280, H: 720, scale: 1, turned: false, tall: false, top: 0, low: 0 }; let upright = null; const later = []; export const onFit = f => { later.push(f); return () => { const i = later.indexOf(f); if (i >= 0) later.splice(i, 1); }; };
+// 這個畫面還在的時候，手機直拿就用直的舞台；太方的平板照舊轉成橫的
+export const stand = el => { upright = el; fit(); };
 export function fit() {
-  const pad = getComputedStyle($('#safe')), px = k => parseFloat(pad[k]) || 0, vw = innerWidth, vh = innerHeight, turned = matchMedia('(pointer: coarse)').matches && vh > vw * 1.05, L = turned ? vh : vw, H = turned ? vw : vh;
+  const pad = getComputedStyle($('#safe')), px = k => parseFloat(pad[k]) || 0, vw = innerWidth, vh = innerHeight, held = matchMedia('(pointer: coarse)').matches && vh > vw * 1.05, tall = held && vh > vw * 1.4 && !!upright?.isConnected; $('#stage').classList.toggle('tall', tall); if (tall) return upstand(vw, vh, px); const turned = held, L = turned ? vh : vw, H = turned ? vw : vh;
   const a = turned ? px('paddingTop') : px('paddingLeft'), b = turned ? px('paddingBottom') : px('paddingRight'), side = Math.max(a, b), low = turned ? 0 : px('paddingBottom') * .5, w = L - side * 2, h = H - low, W = Math.round(Math.min(1640, Math.max(1160, 720 * w / h))), scale = Math.min(w / W, h / 720);
-  Object.assign(stage, { W, scale, turned }); const o = $('#world').style; o.width = L + 'px'; o.height = H + 'px'; o.transform = turned ? `translateX(${vw}px) rotate(90deg)` : ''; const s = $('#stage').style; s.width = W + 'px'; s.left = (L - W * scale) / 2 + 'px'; s.top = (h - 720 * scale) / 2 + 'px'; s.transform = `scale(${scale})`; s.setProperty('--W', W + 'px'); later.forEach(f => f(W));
+  Object.assign(stage, { W, H: 720, scale, turned, tall: false, top: 0, low: 0 }); const o = $('#world').style; o.width = L + 'px'; o.height = H + 'px'; o.transform = turned ? `translateX(${vw}px) rotate(90deg)` : ''; const s = $('#stage').style; s.width = W + 'px'; s.height = '720px'; s.left = (L - W * scale) / 2 + 'px'; s.top = (h - 720 * scale) / 2 + 'px'; s.transform = `scale(${scale})`; s.setProperty('--W', W + 'px'); s.setProperty('--H', '720px'); later.forEach(f => f(W));
+}
+function upstand(vw, vh, px) {
+  const H = Math.round(Math.max(1240, 720 * vh / vw)), W = Math.round(H * vw / vh), scale = vh / H, o = $('#world').style, s = $('#stage').style; Object.assign(stage, { W, H, scale, turned: false, tall: true, top: px('paddingTop') / scale, low: px('paddingBottom') / scale });
+  o.width = vw + 'px'; o.height = vh + 'px'; o.transform = ''; s.width = W + 'px'; s.height = H + 'px'; s.left = s.top = '0px'; s.transform = `scale(${scale})`; for (const [k, v] of [['--W', W], ['--H', H], ['--top', stage.top], ['--low', stage.low]]) s.setProperty(k, v + 'px'); later.forEach(f => f(W));
 }
 // 螢幕上的點換成舞台裡的座標（畫面轉了也對）
 export const spot = el => { const b = el.getBoundingClientRect(), s = $('#stage').getBoundingClientRect(), x = b.left + b.width / 2 - s.left, y = b.top + b.height / 2 - s.top; return stage.turned ? { x: y / stage.scale, y: (s.width - x) / stage.scale } : { x: x / stage.scale, y: y / stage.scale }; };
