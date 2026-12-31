@@ -4,7 +4,7 @@ import * as A from './sound.js';
 export const calm = f => document.readyState === 'complete' ? f() : addEventListener('load', f, { once: true });
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const num = n => Math.round(n).toLocaleString('en-US'), sign = n => (n > 0 ? '+' : '') + num(n);
-export const stage = { W: 1280, scale: 1, turned: false }; const later = []; export const onFit = f => later.push(f);
+export const stage = { W: 1280, scale: 1, turned: false }; const later = []; export const onFit = f => { later.push(f); return () => { const i = later.indexOf(f); if (i >= 0) later.splice(i, 1); }; };
 export function fit() {
   const pad = getComputedStyle($('#safe')), px = k => parseFloat(pad[k]) || 0, vw = innerWidth, vh = innerHeight, turned = matchMedia('(pointer: coarse)').matches && vh > vw * 1.05, L = turned ? vh : vw, H = turned ? vw : vh;
   const a = turned ? px('paddingTop') : px('paddingLeft'), b = turned ? px('paddingBottom') : px('paddingRight'), side = Math.max(a, b), low = turned ? 0 : px('paddingBottom') * .5, w = L - side * 2, h = H - low, W = Math.round(Math.min(1640, Math.max(1160, 720 * w / h))), scale = Math.min(w / W, h / 720);
