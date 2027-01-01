@@ -11,7 +11,7 @@ const load = () => { let d; try { d = JSON.parse(localStorage.getItem(BOX)); } c
 const X0 = 32, Y0 = 32, PX = 141, PY = 164, TW = 150, TH = 175, RAIL = [604, 30, 86, 662], X = c => X0 + PX * (c + .5), Y = r => Y0 + PY * (r + .5), LAST = M.LEVEL.at(-1)[0];
 const RUNG = (() => { const h = n => M.LEVEL.some(l => l[0] === n) ? 82 : 42, all = Array.from({ length: LAST }, (_, i) => h(i + 1)), gap = (RAIL[3] - 40 - all.reduce((a, x) => a + x)) / (LAST - 1); let y = RAIL[1] + RAIL[3] - 20; return all.map(q => { const c = y - q / 2; y -= q + gap; return c; }); })();
 
-export async function mahjong({ me, save, done }) {
+export async function mahjong({ me, save, done, fun }) {
   const P = await ready(), D = load(); let rnd = Math.random, alive = true, busy = false, auto = false, hide = 0, pace = 1, last = 0, clock = 0, raf = 0, autoT, party = false, lit = 0, cells = [], olds = [], heat = -1, roll = 0, die = 10, face = ['idle', 0], won = 0, tap = null, falls = 0, beats = 0;
   const c = sheet('薯條麻將', `<div class="tl-hero"><div class="tl-man"></div><div class="tl-gap"><p><small>沒開免費遊戲</small><b></b></p><p><small>沒開 ${BIG} 倍大獎</small><b></b></p></div></div><div class="fg-purse">${COIN}<b></b></div>
     <div class="tl-desk"><canvas width="1080" height="1083"></canvas><div class="tl-band"></div><div class="tl-pop"></div></div><div class="tl-beam"><canvas width="220" height="220"></canvas><b class="l"></b><b class="r"></b></div><div class="tl-win"><small>贏</small><b>0</b></div>
@@ -60,7 +60,7 @@ export async function mahjong({ me, save, done }) {
   const play = async (o, base, mult) => { blaze(0); await deal(o.grid); for (const s of o.steps) { if (!alive) return; await chain(s, base, mult); } };
 
   async function spin() {
-    const bet = D.bet; me.coins -= bet; V.count(me, 'tile'); const o = M.spin(D.S, bet, rnd); me.coins += o.pay; hide = o.pay; D.grid = o.steps.at(-1)?.next ?? o.grid; D.gap.free = o.free ? 0 : D.gap.free + 1; D.gap.big = o.pay >= bet * BIG ? 0 : D.gap.big + 1; D.best = Math.max(D.best, o.pay); keep(); win(0); show(); const base = { bet, got: 0 }; await play(o, base, 1); if (!alive) return; await total(o.pay, bet); if (!alive) return; hide = 0; show(); if (o.free) await bonus();
+    const bet = D.bet; me.coins -= bet; V.count(me, 'tile'); const o = M.spin(D.S, bet, rnd); me.coins += o.pay; hide = o.pay; D.grid = o.steps.at(-1)?.next ?? o.grid; D.gap.free = o.free ? 0 : D.gap.free + 1; D.gap.big = o.pay >= bet * BIG ? 0 : D.gap.big + 1; D.best = Math.max(D.best, o.pay); keep(); const cheer = fun?.feat('tile', o.pay / bet); win(0); show(); const base = { bet, got: 0 }; await play(o, base, 1); if (!alive) return; await total(o.pay, bet); if (!alive) return; hide = 0; show(); cheer?.(); if (o.free) await bonus();
   }
   // 大獎：中間一塊大匾，噴金幣、跑數字
   const over = html => { const o = e('.tl-over'); o.hidden = false; o.innerHTML = `<div class="tl-tab">${html}</div>`; return o; }, shut = () => { e('.tl-over').hidden = true; }, touch = ms => new Promise(r => { let ok = false; tap = () => { if (ok) fin(); }; const fin = () => { tap = null; r(); }; after(500, () => { ok = true; }); after(ms, () => tap && fin()); });
@@ -72,10 +72,10 @@ export async function mahjong({ me, save, done }) {
     if (!alive) return; party = true; pace = 1; show(); A.music('tilerun'); const F0 = D.S.F, bet = F0.bet; let total = F0.won; die = 10; sign(`剩 ${F0.left} 局`, '× ？'); for (const q of cells) if (q?.k === 'H') q.glow = clock; if (!back) { mood('wow', 3); const p = at(5.5); F.burst('spark', p.x, p.y, 50, { v: 800 }); A.sfx('tParty'); await wait(900); }
     if (!alive) return; over(`<h3>${back ? '接著玩' : '恭喜獲得'}</h3>${big(`${F0.left} 局免費遊戲`).outerHTML}<div class="tl-hu">${ico('H').repeat(M.NEED)}</div><small>每一局先擲骰子，贏的都會乘上去</small>`); F.rain('confetti', 50); await touch(3200); if (!alive) return; shut(); win(total);
     while (alive && D.S.F) {
-      const o = M.free(D.S, rnd); me.coins += o.pay; hide = o.pay; D.grid = o.steps.at(-1)?.next ?? o.grid; D.best = Math.max(D.best, o.pay); if (o.won >= bet * BIG) D.gap.big = 0; keep(); show(); sign(`剩 ${o.left + (o.dice === 10 ? 0 : 1)} 局`, '× ？');
+      const o = M.free(D.S, rnd); me.coins += o.pay; hide = o.pay; D.grid = o.steps.at(-1)?.next ?? o.grid; D.best = Math.max(D.best, o.pay); if (o.won >= bet * BIG) D.gap.big = 0; keep(); const cheer = o.end && fun?.feat('tile', o.won / bet); show(); sign(`剩 ${o.left + (o.dice === 10 ? 0 : 1)} 局`, '× ？');
       roll = 1; A.sfx('tDice'); await wait(900); roll = 0; die = o.dice; const boss = o.dice === 10; A.sfx(boss ? 'tBoss' : 'tFace'); sign(`剩 ${o.left} 局`, '× ' + o.dice, 1); const s = spot(e('.tl-beam canvas')); F.burst('spark', s.x, s.y, boss ? 40 : 16, { v: boss ? 800 : 420 }); if (boss) { mood('wow', 2); shout('莊！十倍再送一局', 1700); await wait(1500); } else await wait(480); if (!alive) return;
       const base = { bet, got: total }; await play(o, base, o.dice); if (!alive) return; total = o.won; win(total); hide = 0; show(); if (o.pay) { shout('+' + num(o.pay), 1000); A.sfx('line', o.pay >= bet * 10 ? 2 : .5); await wait(950); } else await wait(300);
-      if (o.end) { await wait(300); if (!alive) return; const x = o.won / bet; if (o.won) await prize('恭喜贏得', o.won, x, tier(x)?.[0] ?? 0); else { over(`<h3>這次沒有贏</h3><small>下次一定旺</small>`); await touch(1800); shut(); } }
+      if (o.end) { await wait(300); if (!alive) return; const x = o.won / bet; if (o.won) await prize('恭喜贏得', o.won, x, tier(x)?.[0] ?? 0); else { over(`<h3>這次沒有贏</h3><small>下次一定旺</small>`); await touch(1800); shut(); } if (alive && cheer) cheer(); }
     } party = false; die = 10; if (!alive) return; A.music('tile'); show();
   }
 
@@ -101,5 +101,5 @@ export async function mahjong({ me, save, done }) {
   // 大匾擋住牌桌時、沒在玩的時候不用每一格都重畫，省電也比較不會卡
   const loop = now => { if (!alive) return; if (!c.el.isConnected) return leave(); const dt = Math.min(.05, Math.max(0, now - last) / 1000); last = now; clock += dt * speed(); if (!(beats++ % (!e('.tl-over').hidden ? 6 : busy ? 1 : 2))) paint(); paintDie(); paintMan(); raf = requestAnimationFrame(loop); };
   $('#fx').style.zIndex = 75; stand(c.el); F.art(P.coin); rest(D.grid); size(); show(); last = performance.now(); raf = requestAnimationFrame(loop); if (!me.seen.tile1) { me.seen.tile1 = 1; save(); how(); } if (D.S.F) go();
-  globalThis.TILE = () => ({ D, busy, auto, party, hide, lit, die, won, cells, set rnd(f) { rnd = f; } }); return c;
+  fun?.sit('tile', c.el, () => party || !!D.S.F || !e('.tl-over').hidden); globalThis.TILE = () => ({ D, busy, auto, party, hide, lit, die, won, cells, set rnd(f) { rnd = f; } }); return c;
 }

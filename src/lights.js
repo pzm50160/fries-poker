@@ -6,7 +6,7 @@ const ico = (k, c = '') => { const i = KEYS.indexOf(k === 'luck' ? 'L' : k); ret
 const load = () => { let d; try { d = JSON.parse(localStorage.getItem(BOX)); } catch { /* 壞了就當新的 */ } const ok = v => Number.isInteger(v) && v >= 0 && v <= M.MOST; return { bets: Object.fromEntries(M.SYM.map(s => [s.k, ok(d?.bets?.[s.k]) ? d.bets[s.k] : d ? 0 : 10])), chip: M.CHIPS.includes(d?.chip) ? d.chip : 10, fast: FAST.includes(d?.fast) ? d.fast : 1, S: M.revive(d?.S), log: Array.isArray(d?.log) ? d.log.filter(i => M.RING[i]).slice(0, MANY) : [], best: d?.best > 0 ? Math.floor(d.best) : 0, pos: M.RING[d?.pos] ? d.pos : 0 }; };
 export const ready = () => { A.clips(); return pics(); };
 
-export async function mary({ me, save, done }) {
+export async function mary({ me, save, done, fun }) {
   const D = load(); let rnd = Math.random, alive = true, busy = false, auto = false, hide = 0, pace = 1, last = 0, clock = 0, raf = 0, autoT, duel = null, led = '', R = null;
   const c = sheet('薯條小瑪莉', `<div class="mr-bg"></div><div class="mr-board"><canvas></canvas><div class="mr-led"></div><div class="mr-bar"><i></i><span></span></div><div class="mr-duel" hidden></div><div class="mr-sum" hidden></div></div>
     <div class="mr-side"><div class="fg-purse">${COIN}<b></b></div><div class="mr-log"></div><div class="mr-bets">${M.SYM.map(s => `<button class="mr-bet b-${s.k}" data-k="${s.k}" aria-label="押${s.n}">${ico(s.k)}<span>×${s.x[0]}</span><b></b></button>`).join('')}</div>
@@ -29,7 +29,7 @@ export async function mary({ me, save, done }) {
 
   let row = 0;   // 連續贏幾次（贏的比押的多才算）
   async function spin() {
-    const bet = M.total(D.bets); me.coins -= bet; V.count(me, 'mary'); const o = M.play(D.S, D.bets, rnd); me.coins += o.pay; hide = o.pay; D.log = [o.at, ...D.log].slice(0, MANY); const log = D.log, from = D.pos; D.pos = o.at; D.best = Math.max(D.best, o.pay); keep(); D.pos = from; D.log = log.slice(1); R.clear(); show(); gauge(o.party ? M.PARTY.need : D.S.fry); R.fries(o.party ? M.PARTY.need : D.S.fry); R.hop(); let got = 0, n = 0; const gain = h => { got += h.pay; if (got) win(got); };
+    const bet = M.total(D.bets); me.coins -= bet; V.count(me, 'mary'); const o = M.play(D.S, D.bets, rnd); me.coins += o.pay; hide = o.pay; D.log = [o.at, ...D.log].slice(0, MANY); const log = D.log, from = D.pos; D.pos = o.at; D.best = Math.max(D.best, o.pay); keep(); const cheer = fun?.feat('mary', o.pay / bet, M.SYM.filter(s => D.bets[s.k] > 0).length); D.pos = from; D.log = log.slice(1); R.clear(); show(); gauge(o.party ? M.PARTY.need : D.S.fry); R.fries(o.party ? M.PARTY.need : D.S.fry); R.hop(); let got = 0, n = 0; const gain = h => { got += h.pay; if (got) win(got); };
     if (o.mult > 1) { say(`<b>這一轉 ×${o.mult}</b>`, 'hot'); shout(`全部 ×${o.mult}！`, 1400); A.sfx('chain'); R.mood('wow', 2); R.shake(.5); await wait(900); } else say('<b>開什麼呢？</b>'); if (!alive) return;
     await run(o.at, 2); if (!alive) return; D.log = log; show();
     if (!o.kind) { const h = o.hits[0]; await hit(h, o.mult, h.pay ? 5 : 1); gain(h); const cell = M.RING[h.at], great = cell.x !== M.SMALL; if (h.pay) { R.mood('happy', great ? 2 : .9); A.sfx('line', great ? 2 : .5); if (great) R.shake(.5); } else { say(`<b>${name[h.k]} ×${cell.x}</b><small>這次沒押到</small>`); R.mood('idle'); } await wait(h.pay ? great ? 700 : 260 : 200); }
@@ -39,7 +39,7 @@ export async function mary({ me, save, done }) {
       else if (o.kind === 'again' || o.kind === 'rain') for (const h of o.hits) { if (!alive) return; if (o.kind === 'again') await run(h.at, 1, 10); else await sparkle(h.at, 7); await hit(h, o.mult, ++n); gain(h); await wait(360); R.hold(h.at, 0); }
       else for (const h of o.hits) { if (!alive) return; await hit(h, o.mult, ++n); gain(h); await wait(o.kind === 'all' ? 110 : 420); } if (!alive) return; R.mood('happy', 2); await wait(450);
     }
-    if (!alive) return; if (o.party) got = await party(o.party, got); if (!alive) return; await total(got, bet); hide = 0; show(); row = got > bet ? row + 1 : 0; if (alive && row > 2) { shout(`連贏 ${row} 次！`, 1100); A.sfx('chain'); F.burst('confetti', 360, 300, 16 + row * 6, { up: 1, v: 700 }); R.mood('wow', 1.6); R.hop(); } if (got && !auto) offer(got);
+    if (!alive) return; if (o.party) got = await party(o.party, got); if (!alive) return; await total(got, bet); hide = 0; show(); if (alive) cheer?.(); row = got > bet ? row + 1 : 0; if (alive && row > 2) { shout(`連贏 ${row} 次！`, 1100); A.sfx('chain'); F.burst('confetti', 360, 300, 16 + row * 6, { up: 1, v: 700 }); R.mood('wow', 1.6); R.hop(); } if (got && !auto) offer(got);
   }
   const sparkle = async (to, n) => { for (let i = 0; i < n && alive; i++) { R.light(Math.floor(Math.random() * 24)); A.sfx('lamp', i / n); await wait(55); } D.pos = to; };
   // 薯條派對：薯條盒滿了，八盞燈一盞一盞開
@@ -79,5 +79,5 @@ export async function mary({ me, save, done }) {
   const size = () => { c.el.classList.toggle('low', low()); R?.size(); }, unfit = onFit(size), loop = now => { if (!alive) return; if (!c.el.isConnected) return leave(); const ms = Math.max(0, now - last), dt = Math.min(.05, ms / 1000); last = now; clock += dt * speed(); R.draw(Math.min(.1, dt * Math.min(3, speed())), ms); raf = requestAnimationFrame(loop); };
   $('#fx').style.zIndex = 75; stand(c.el); show(); say('<b>點餐點押金幣，按「轉」</b>'); await document.fonts?.load('900 40px Pai', '福星×0').catch(() => 0);
   try { R = await ring(e('canvas')); } catch (x) { leave(); c.el.remove(); throw x; } if (!alive) { R.stop(); return c; } const [, girl] = await pics(), fry = document.createElement('canvas'); fry.width = fry.height = 96; fry.getContext('2d').drawImage(girl, 1376, 422, 83, 416, 38, 0, 20, 96); F.art(fry); R.fries(D.S.fry, 1); size(); last = performance.now(); raf = requestAnimationFrame(loop); if (!me.seen.mary1) { me.seen.mary1 = 1; save(); how(); }
-  globalThis.MARY = () => ({ D, busy, auto, duel, hide, R, set rnd(f) { rnd = f; } }); return c;
+  fun?.sit('mary', c.el, () => !e('.mr-sum').hidden || duel?.on); globalThis.MARY = () => ({ D, busy, auto, duel, hide, R, set rnd(f) { rnd = f; } }); return c;
 }

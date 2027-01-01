@@ -28,7 +28,7 @@ function figure(cv, L, { look, shut, toss = 9, into = -1, fade }) {
   if (fade) { const m = g.createLinearGradient(0, 760 * .78, 0, 760 * .97); m.addColorStop(0, '#0000'); m.addColorStop(1, '#000'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = m; g.fillRect(-30, 760 * .78, MW, MH); g.globalCompositeOperation = 'source-over'; }
 }
 
-export async function fortune({ me, save, done, died }) {
+export async function fortune({ me, save, done, died, fun }) {
   for (const k of ['rich', 'title', 'bowl']) pic(k).catch(() => {});   // 進場要用的大圖先載，第一次才不會慢半拍
   await ready(); const L = Object.fromEntries(await Promise.all(LAYERS.map(async k => [k, await pic(k)]))), sym = await pic('sym'), gold = await pic('ingot'), D = load(); let rnd = Math.random, bet = D.bet, S = D.at[bet], alive = true, busy = false, auto = false, hide = 0, pace = 1, raf = 0, last = 0, clock = 0, autoT, moodT, skip = null;
   const body = `<canvas width="${MW}" height="${MH}"></canvas>`, c = sheet('薯條財神', `<div class="fg-bg"></div><div class="fg-man idle">${body}</div><div class="fg-pile">${'<i></i>'.repeat(7)}</div>
@@ -121,7 +121,7 @@ export async function fortune({ me, save, done, died }) {
 
   // ── 平常轉一次 ──
   async function spinOnce() {
-    const free0 = S.left === 0, was = Math.max(0, S.left - 1), old = grid.map((k, i) => free0 && stuck[i] ? [disc(kits, i), stuck[i]] : k === 'o' ? pass('old' + i) : [k, 0]); me.coins -= bet; V.count(me, 'god'); const o = G.spin(S, bet, rnd); me.coins += o.pay; hide = o.pay; if (!o.free) G.note(D.log, false, o.pay >= G.BIG * bet); keep();
+    const free0 = S.left === 0, was = Math.max(0, S.left - 1), old = grid.map((k, i) => free0 && stuck[i] ? [disc(kits, i), stuck[i]] : k === 'o' ? pass('old' + i) : [k, 0]); me.coins -= bet; V.count(me, 'god'); const o = G.spin(S, bet, rnd); me.coins += o.pay; hide = o.pay; if (!o.free) G.note(D.log, false, o.pay >= G.BIG * bet); keep(); const cheer = fun?.feat('god', o.pay / bet);
     fake = {}; hl = null; winNum(0); if (free0) stuck = kits = {}; left = was; const newer = new Set(o.fresh); show(); A.sfx('whirr', quick());
     let known = Object.keys(stuck).length, T = .46; const hot = []; reels = [];
     for (let i = 0; i < G.COLS; i++) {
@@ -131,7 +131,7 @@ export async function fortune({ me, save, done, died }) {
     }
     skip = () => { for (const r of reels) if (!r.hit) r.rate = Math.max(r.rate, 5); }; while (alive && reels.some(r => !r.over)) await new Promise(r => setTimeout(r, 12)); skip = null; if (!alive) return; reels = []; heat = -1; stuck = { ...o.coins }; kits = { ...o.kit }; if (!o.free) left = S.left; sign();
     if (Object.keys(stuck).length < G.NEED - 2 && man.classList.contains('wow')) mood('idle');
-    if (o.pay) await prize(o); if (alive && o.free) { await opening(); await freeGame(o.pay); }
+    if (o.pay) await prize(o); if (alive) cheer?.(); if (alive && o.free) { await opening(); await freeGame(o.pay); }
   }
   // 中獎：得獎的格子一輪一輪亮、圖案跳起來、從格子裡噴出一大把金幣、數字往上跳
   async function prize(o) {
@@ -169,9 +169,9 @@ export async function fortune({ me, save, done, died }) {
   // 福袋來了：噴金光、寫「多一次」（放高一點，不要跟福獎的名字、「再幾個」疊在一起；靠邊的往中間收）
   const again1 = (p, t) => { A.sfx('unlock'); F.burst('spark', p.x, p.y, 26, { v: 560 }); float(t, Math.max(110, Math.min(e('.pops').clientWidth - 110, p.x)), p.y - 104, 'huge long cy'); };
   async function freeGame(extra = 0) {
-    show1 = true; board(); target = 1; mark('小遊戲轉動'); e('.fg-side').classList.add('free'); mood('wow'); A.music('godrun'); A.sfx('whoosh'); show(); await wait(900); let o;
+    show1 = true; board(); target = 1; mark('小遊戲轉動'); e('.fg-side').classList.add('free'); mood('wow'); A.music('godrun'); A.sfx('whoosh'); show(); await wait(900); let o, cheer;
     do {
-      const F0 = S.F, open = G.empty(F0), before = me.coins; o = G.free(S, bet, rnd); me.coins += o.pay; hide += o.pay; if (o.end) G.note(D.log, true, o.won + extra >= G.BIG * bet); keep(); if (me.coins - before !== o.pay) console.error('財神遊戲的錢對不上');
+      const F0 = S.F, open = G.empty(F0), before = me.coins; o = G.free(S, bet, rnd); me.coins += o.pay; hide += o.pay; if (o.end) G.note(D.log, true, o.won + extra >= G.BIG * bet); keep(); if (me.coins - before !== o.pay) console.error('財神遊戲的錢對不上'); if (o.end) cheer = fun?.feat('god', o.won / bet);
       fg.left = Math.max(0, fg.left - 1); fg.gods = {}; fg.sack = {}; fg.rise = {}; show(); A.sfx('whirr2'); const last = !fg.left, heard = new Set(); if (last) { mood('wow'); A.sfx('heat'); } const got = Object.fromEntries([...o.came.map(x => [x.i, [x.bag ? 'b' : 'o', x.v]]), ...o.gods.filter(x => open.includes(x.i)).map(x => [x.i, [x.k]]), ...Object.entries(o.stay).map(([i, k]) => [i, [k]])]); spinning = {};
       // 一直排一直排停，一聲比一聲高；最後一次機會停得更慢
       for (const i of open) { const T = .75 + (i % G.COLS) * (last ? .27 : .17) + Math.floor(i / G.COLS) * .025, n = Math.round(T * 17), deck = Array.from({ length: n + 2 }, () => { const r = Math.random(); return r < .25 ? [Math.random() < G.BAG.free ? 'b' : 'o', G.value(bet, Math.random)] : r < .28 ? ['god'] : r < .3 ? ['king'] : [dull(), 0]; }), end = dull(), first = fg.sym[i]; const s = spinning[i] = roll(n, T, m => m === 0 ? got[i] || [end, 0] : m === n ? [first, 0] : m > 0 && m < n ? deck[m] : null); s.lit = i < fg.open * G.COLS; s.land = () => { const q = got[i], p = spotOf(i); if (!heard.has(i % G.COLS)) { heard.add(i % G.COLS); A.sfx('thock', i % G.COLS); } if (!q) { fg.sym[i] = end; return; } if (q[0] === 'b') fg.kit[i] = 1; if (!s.lit) { if (money(q[0])) fg.coins[i] = q[1]; else { fg.wait[i] = q[0]; shout(`${q[0] === 'king' ? '金財神' : '紅財神'}等第 ${Math.floor(i / G.COLS) + 1} 排解鎖！`, 1500); mood('wow'); A.sfx('gate'); } pop[i] = 0; A.sfx('clunk'); return; } if (money(q[0])) { fg.coins[i] = q[1]; if (q[0] === 'b') again1(p, '多一次！'); pop[i] = 0; A.sfx('clang', paid().length); F.burst('spark', p.x, p.y, 9, { v: 320 }); if (G.JACK[q[1]]) { float(G.JACK[q[1]].n + '！', p.x, p.y - 40, 'huge long'); light(q[1]); } } else { fg.gods[i] = q[0]; A.sfx('crown'); toss(); F.burst('spark', p.x, p.y, 20, { v: 480 }); } fg.left = times(); sign(); }; }
@@ -183,7 +183,7 @@ export async function fortune({ me, save, done, died }) {
     mark('結算'); if (Object.keys(fg.wait).length) { shout('這一排沒解鎖，財神下次再來', 1700); await wait(1500); if (!alive) return; }
     // 收尾：全盤滿先開滿堂紅，再把每一個金幣算進去
     if (o.full) { shout(o.grand ? '滿堂紅！' : '全盤都滿了！', 2600); A.sfx('fanfare', 50); if (o.grand) light('grand'); F.rain('coin', 180); await wait(2200); fg.won += o.grand; sign(); } else { shout('結算！', 900); await wait(700); }
-    const order = paid(); let rank = 0; for (const i of order) { if (!alive) return; flip[i] = 0; fg.won += G.worth(fg.coins[i], bet); sign(); A.sfx('flip2', ++rank, order.length); { const p = spotOf(i); F.burst('spark', p.x, p.y, 6, { v: 260 }); } if (G.JACK[fg.coins[i]]) light(fg.coins[i], true); await wait(400); fg.done[i] = 1; } fg.won = o.won; sign(); await wait(300); await jackpot(o.won); if (!alive) return; hide = 0; F.clear(); target = 0; fg = null; stuck = kits = {}; left = 0; lay0(); e('.fg-side').classList.remove('free'); mood('idle'); winNum(o.won, '財神遊戲'); A.music('god'); show(); await wait(600);
+    const order = paid(); let rank = 0; for (const i of order) { if (!alive) return; flip[i] = 0; fg.won += G.worth(fg.coins[i], bet); sign(); A.sfx('flip2', ++rank, order.length); { const p = spotOf(i); F.burst('spark', p.x, p.y, 6, { v: 260 }); } if (G.JACK[fg.coins[i]]) light(fg.coins[i], true); await wait(400); fg.done[i] = 1; } fg.won = o.won; sign(); await wait(300); await jackpot(o.won); if (!alive) return; hide = 0; F.clear(); target = 0; fg = null; stuck = kits = {}; left = 0; lay0(); e('.fg-side').classList.remove('free'); mood('idle'); winNum(o.won, '財神遊戲'); cheer?.(); A.music('god'); show(); await wait(600);
   }
   // 財神收錢：已經解鎖的金幣一個一個飛進財神的元寶，元寶上的數字往上加
   // 節奏照原版錄影量的：每收一次約三秒、講一句吉祥話（第幾次就講第幾句，第六次講「恭喜發財、大吉大利」）；選快速時也會等那句話講完
@@ -218,5 +218,5 @@ export async function fortune({ me, save, done, died }) {
   // 開場：盤面先擺一個真的停得到的樣子；上次財神遊戲沒玩完就接著玩
   const lay0 = () => { const s = G.STRIPS.map(x => Math.floor(Math.random() * x.length)); for (let r = 0; r < G.ROWS; r++) for (let k = 0; k < G.COLS; k++) { const q = G.STRIPS[k][(s[k] + r) % G.STRIPS[k].length]; grid[r * G.COLS + k] = q === 'o' ? 'A' : q; } };
   lay0(); const unfit = onFit(size); $('#fx').style.zIndex = 75; F.art(mk(96, 96, q => q.drawImage(sym, ...cut('coin'), 0, 0, 96, 96))); stand(c.el); size(); e('.fg-frame').style.height = high() + 20 + 'px'; show(); last = performance.now(); raf = requestAnimationFrame(loop); if (Object.keys(stuck).length >= G.NEED - 2) mood('wow'); if (died) { D.lite = Date.now(); D.err = { at: died, why: '網頁被手機關掉', t: Date.now() }; store(); } if (S.F) { toast(died ? `剛剛在「${died}」時被手機關掉，接回來了。先改用省力的畫面` : '上次的財神遊戲還沒玩完，接著玩', died ? 4200 : 2200); go(); } else if (!me.seen.god1) { me.seen.god1 = 1; save(); how(); }
-  globalThis.GODS = () => ({ S, D, bet, busy, auto, fg, stuck, kits, grid, hide, set rnd(f) { rnd = f; } }); return c;
+  fun?.sit('god', c.el, () => show1 || !!S.F); globalThis.GODS = () => ({ S, D, bet, busy, auto, fg, stuck, kits, grid, hide, set rnd(f) { rnd = f; } }); return c;
 }
