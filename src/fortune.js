@@ -7,7 +7,7 @@ export const PAY = { D: [60, 120, 250], L: [60, 120, 250], F: [20, 80, 150], T: 
 export const STRIPS = ['FFAQNNQQQKoLoJJKQQJJFFKKKAADDDFKKXXAATTTNNXXXTTNJJXLLAAN', 'JJNXXKKWNJKQQJJANNNAXKJWWKTAAFFFDDDWFFXXTAKKNWWQQDoWWAALLXWWTTTQQLWWL', 'DDKXXWXXAAQQQWWAANNATTFFWWKKKWWXXJJJFWooLLQQKQAAWDDNNFWWNNJJTLLJTTKKFW', 'KLLNNWWKXXWTTAAAXJJJWKXXLDDQQDAKKWTTToANNKKFFAJJJWWQLDXQQQWWNNWAWFWFF', 'NNQQLLFFFoJJQDTXXXTTTKKWQXLTKAXXWWJNQQWWoWWNNWAAFADDDWLKNJJJKKAAAWKFWW'];
 // 金幣上的數字（押 100 時）和出現的比重；福獎是押注的幾倍，from：押多少以上才有。滿堂紅只有全盤滿才拿得到
 export const VALUES = [[25, 200], [50, 230], [75, 170], [100, 140], [125, 80], [150, 55], [200, 45], [250, 30], [500, 6]];
-export const JACK = { mini: { n: '小福', x: 5, w: 26, from: 0 }, minor: { n: '中福', x: 10, w: 11, from: 0 }, major: { n: '大福', x: 30, w: 3.4, from: 0 }, mega: { n: '鴻福', x: 50, w: .7, from: 200 }, grand: { n: '滿堂紅', x: 500, w: 0, from: 500 } };
+export const JACK = { mini: { n: '小福', x: 5, w: 26, from: 0 }, minor: { n: '中福', x: 10, w: 11, from: 0 }, major: { n: '大福', x: 30, w: 3.4, from: 0 }, mega: { n: '鴻福', x: 50, w: .7, from: 200 }, grand: { n: '滿堂紅', x: 1000, w: 0, from: 500 } };
 // 財神遊戲：每一格每一次出現金幣、紅財神、金財神的機會（金幣的看開到第幾排，越多排越容易，全盤滿才不是永遠看不到）；open：幾個金幣開第 4、5、6 排；times：金財神收幾次的比重。還鎖著的排跟下面一樣轉、一樣停，只是還沒解鎖沒有獎勵：不算個數、不補次數；一解鎖金幣就算進去、停在上面的財神馬上收錢
 export const FREE = { spins: 3, coin: { 3: .033, 4: .043, 5: .056, 6: .088 }, god: .005, king: .0035, open: [8, 15, 21], times: [[2, 46], [3, 30], [4, 15], [5, 9]] };
 
@@ -63,4 +63,4 @@ export function revive(d) {
 export const BIG = 50, log = () => ({ free: { n: 0, old: [] }, big: { n: 0, old: [] } });
 export const note = (H, ...hit) => { [H.free, H.big].forEach((h, i) => { h.n++; if (hit[i]) { h.old = [h.n, ...h.old].slice(0, 3); h.n = 0; } }); };
 // 給玩家看的機會。改了滾筒或機率要重算，tests/fortune.test.mjs 會核對
-export const ABOUT = { hit: 3, free: 85, back: 98 };
+export const ABOUT = { hit: 3, free: 85, back: 99 };
