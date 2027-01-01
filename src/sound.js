@@ -1,7 +1,7 @@
 // 聲音：音效當場合成、報牌是錄好的語音（每人一個檔，照時間表切來放）、背景音樂循環
 import { AT } from './voices.js'; import { CLIPS } from './clips.js'; import { CLACK } from './clack.js'; import { LINES } from './lines.js';
 const AC = globalThis.AudioContext || globalThis.webkitAudioContext, vol = { voice: .9, sfx: .8, music: .45 }, bus = {}, HERE = new URL('../audio/', import.meta.url); let ctx, song = '', now = null, hurt = false;   // hurt：聲音可能被打斷過（Siri、來電、切走），下一次點畫面就換一個新的
-const TIME = { hall: 41.7391, table: 32.5423, god: 27.4286, godrun: 25.6, mary: 25.9459, tile: 30.72, tilerun: 27.0422 };   // 音樂真正的一圈有多長，由 tools/music.py、tools/tunes.py 決定
+const TIME = { hall: 41.7391, table: 32.5423, god: 27.4286, godrun: 25.6, mary: 25.9459, tile: 30.72, tilerun: 27.0422, mall: 30.4762, mallrun: 25.2632 };   // 音樂真正的一圈有多長，由 tools/music.py、tools/tunes.py 決定
 export function unlock() {
   if (!AC) return; try {
     let from = 0; if (ctx && hurt && !document.hidden) from = drop();

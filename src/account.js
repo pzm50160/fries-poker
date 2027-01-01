@@ -1,6 +1,6 @@
 // 帳號：暱稱＋6 位數字密碼，把金幣、等級、戰績存到雲端，換手機也在。沒登入照樣能玩，斷線就先存手機、連上再對帳
-import { RELAY_URL, RELAY_KEY } from './config.js'; import { fresh, revive, TASKS, SIGN, KEY } from './save.js'; import { MAX } from './stall.js';
-const KEEP = ['name', 'star', 'coins', 'xp', 'st', 'day', 'sign', 'own', 'use', 'seen', 'stall', 'week', 'toys', 'push'], copy = x => JSON.parse(JSON.stringify(x));
+import { RELAY_URL, RELAY_KEY } from './config.js'; import { fresh, revive, TASKS, SIGN, KEY } from './save.js'; import { MAX } from './stall.js'; import { MAX as TOP, ALBUM } from './mall.js';
+const KEEP = ['name', 'star', 'coins', 'xp', 'st', 'day', 'sign', 'own', 'use', 'seen', 'stall', 'week', 'toys', 'push', 'mall'], copy = x => JSON.parse(JSON.stringify(x));
 export const pick = s => copy(Object.fromEntries(KEEP.map(k => [k, s[k]])));
 const flat = x => Array.isArray(x) ? x.map(flat) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map(k => [k, flat(x[k])])) : x, same = (a, b) => JSON.stringify(flat(a)) === JSON.stringify(flat(b));   // 資料庫存回來的欄位順序會變，先排好再比
 const kitOf = x => x.kit;
@@ -16,8 +16,10 @@ export function merge(base, a, b) {
   const g = base.toys || b.toys, toy = since('toys'), got = {}; for (const k of both(Object.keys(a.toys.got), Object.keys(b.toys.got))) got[k] = toy(g.got[k] || 0, a.toys.got[k] || 0, b.toys.got[k] || 0); m.toys = { got, paid: toy(g.paid, a.toys.paid, b.toys.paid) };
   // 推幣機：投過幾枚、字卡、道具各自加減；集滿後卡片歸零，也是用加減算
   const p = base.push || b.push, coin = since('push'), sums = f => Object.fromEntries(both(Object.keys(f(a.push)), Object.keys(f(b.push))).sort().map(k => [k, coin(f(p)[k] || 0, f(a.push)[k] || 0, f(b.push)[k] || 0)]).filter(x => x[1] || f === kitOf)); m.push = { n: coin(p.n, a.push.n, b.push.n), card: sums(x => x.card), album: coin(p.album, a.push.album, b.push.album), kit: sums(kitOf) };
+  // 薯條百貨：各自升的級、賺的錢都算，補貨和特賣看比較晚的，認識的客人合在一起；兩邊都領了同一個圖鑑獎，只算一次
+  const e = base.mall || b.mall, mall = since('mall'), two = k => Object.fromEntries(Object.keys(a.mall[k]).map(f => [f, k === 'lv' ? Math.min(TOP, mall(e.lv[f] || 0, a.mall.lv[f], b.mall.lv[f])) : Math.max(a.mall.at[f], b.mall.at[f])])); m.mall = { lv: two('lv'), at: two('at'), sum: mall(e.sum, a.mall.sum, b.mall.sum), sale: Math.max(a.mall.sale, b.mall.sale), met: { ...b.mall.met, ...a.mall.met }, paid: Math.max(a.mall.paid, b.mall.paid) };
   // 同一天兩邊都領了一樣的獎，只算一次
-  let twice = 0; const d = base.day.d === a.day.d ? base.day : { c: {}, got: [] };
+  let twice = 0; if (base.mall) for (let i = base.mall.paid; i < Math.min(a.mall.paid, b.mall.paid); i++) twice += ALBUM[i]?.[1] || 0; const d = base.day.d === a.day.d ? base.day : { c: {}, got: [] };
   if (a.day.d !== b.day.d) m.day = a.day.d > b.day.d ? a.day : b.day; else { m.day = { d: a.day.d, c: {}, got: both(a.day.got, b.day.got), help: Math.max(a.day.help, b.day.help) }; for (const k of both(Object.keys(a.day.c), Object.keys(b.day.c))) m.day.c[k] = add(d.c[k] || 0, a.day.c[k] || 0, b.day.c[k] || 0); for (const t of TASKS) if (!d.got.includes(t.id) && a.day.got.includes(t.id) && b.day.got.includes(t.id)) twice += t.coin; }
   if (a.sign.d === b.sign.d) { m.sign = a.sign.n > b.sign.n ? a.sign : b.sign; if (a.sign.d !== base.sign.d) twice += SIGN[Math.min(a.sign.n, b.sign.n) - 1] || 0; } else m.sign = a.sign.d > b.sign.d ? a.sign : b.sign;
   m.coins = Math.max(0, a.coins + b.coins - base.coins - twice); return copy(m);
@@ -25,7 +27,7 @@ export function merge(base, a, b) {
 const SAY = { taken: '這個名字已經有人用了，換一個', wrong: '名字或密碼不對', hold: '密碼錯太多次，10 分鐘後再試', busy: '現在太多人在建立帳號，晚點再試', bad: '名字 1～8 個字，密碼 6 個數字', off: '連不上網路，等一下再試', none: '登入功能還沒開通' };
 const GIFT = { nocode: '沒有這個禮包碼，看看有沒有打錯', got: '這個禮包碼你領過了', off: '這個禮包碼已經停用了', late: '這個禮包碼過期了', full: '這個禮包碼已經被領完了', out: '這支手機已經被登出，請重新登入' };
 // 雲端那份如果是舊版遊戲存的，會少掉後來才有的欄位：當作沒變，不能當成歸零
-const LATER = ['stall', 'week', 'toys', 'push'], INNER = ['x2', 'bag'], whole = (d, base) => { const t = pick(revive(JSON.stringify(d))); for (const k of LATER) if (!d[k] && base[k]) t[k] = copy(base[k]); for (const k of INNER) if (d.stall && !d.stall[k] && base.stall?.[k]) t.stall[k] = copy(base.stall[k]); return t; }, asIs = (t, d) => { const o = Object.fromEntries(Object.entries(t).filter(([k]) => !LATER.includes(k) || d[k])); if (d.stall) o.stall = Object.fromEntries(Object.entries(t.stall).filter(([k]) => !INNER.includes(k) || d.stall[k])); return o; };   // INNER：薯條店裡後來才有的格子。asIs：雲端真正有的，少的那些才會再存上去
+const LATER = ['stall', 'week', 'toys', 'push', 'mall'], INNER = ['x2', 'bag'], whole = (d, base) => { const t = pick(revive(JSON.stringify(d))); for (const k of LATER) if (!d[k] && base[k]) t[k] = copy(base[k]); for (const k of INNER) if (d.stall && !d.stall[k] && base.stall?.[k]) t.stall[k] = copy(base.stall[k]); return t; }, asIs = (t, d) => { const o = Object.fromEntries(Object.entries(t).filter(([k]) => !LATER.includes(k) || d[k])); if (d.stall) o.stall = Object.fromEntries(Object.entries(t.stall).filter(([k]) => !INNER.includes(k) || d.stall[k])); return o; };   // INNER：薯條店裡後來才有的格子。asIs：雲端真正有的，少的那些才會再存上去
 export async function rpc(f, a) {
   let r; try { r = await fetch(`${RELAY_URL}/rest/v1/rpc/${f}`, { method: 'POST', keepalive: true, headers: { apikey: RELAY_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(a), signal: AbortSignal.timeout(12000) }); } catch { throw new Error(SAY.off); }
   if (r.status === 404) throw new Error(SAY.none); if (!r.ok) throw new Error(SAY.off); return r.status === 204 ? null : r.json();
