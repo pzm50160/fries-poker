@@ -9,7 +9,7 @@ export const STRIPS = ['FFAQNNQQQKoLoJJKQQJJFFKKKKAAADDDFKKXXAATTTNNXXXTTNJJXLLA
 export const VALUES = [[25, 10], [50, 120], [75, 20], [100, 240], [125, 20], [150, 190], [200, 130], [250, 70], [500, 20]];
 export const JACK = { mini: { n: '小福', x: 5, w: 26, from: 0 }, minor: { n: '中福', x: 10, w: 11, from: 0 }, major: { n: '大福', x: 30, w: 3.4, from: 0 }, mega: { n: '鴻福', x: 50, w: .7, from: 200 }, grand: { n: '滿堂紅', x: 1000, w: 0, from: 500 } };
 // 財神遊戲：每一格每一次出現金幣、紅財神、金財神的機會（金幣的看開到第幾排，越多排越容易，全盤滿才不是永遠看不到）；open：幾個金幣開第 4、5、6 排；times：金財神收幾次的比重。還鎖著的排跟下面一樣轉、一樣停，只是還沒解鎖沒有獎勵：不算個數、不補次數；一解鎖金幣就算進去、停在上面的財神馬上收錢
-export const FREE = { spins: 3, coin: { 3: .0382, 4: .0265, 5: .0296, 6: .0398 }, god: .005, king: .0028, open: [8, 15, 21], times: [[3, 46], [4, 30], [5, 15], [6, 9]] };
+export const FREE = { spins: 3, coin: { 3: .0382, 4: .0371, 5: .0296, 6: .0338 }, god: .00575, king: .00322, open: [8, 15, 21], times: [[3, 46], [4, 30], [5, 15], [6, 9]] };
 
 // 福袋：新來的金幣有多少機會變成福袋（out 平常轉、free 財神遊戲）。一樣停住、一樣有獎金、算一個金幣；盤面上每多一個，停住的轉數和財神遊戲的次數就多一次（還鎖著的排不算）
 export const BAG = { out: .05, free: .05 }, more = (kit, top = TALL * COLS) => Object.keys(kit).filter(i => i < top).length;
@@ -66,4 +66,4 @@ export function revive(d) {
 export const BIG = 50, log = () => ({ free: { n: 0, old: [] }, big: { n: 0, old: [] } });
 export const note = (H, ...hit) => { [H.free, H.big].forEach((h, i) => { h.n++; if (hit[i]) { h.old = [h.n, ...h.old].slice(0, 3); h.n = 0; } }); };
 // 給玩家看的機會。改了滾筒或機率要重算，tests/fortune.test.mjs 會核對
-export const ABOUT = { hit: 3, free: 84, back: 101 };
+export const ABOUT = { hit: 3, free: 84, back: 117 };
