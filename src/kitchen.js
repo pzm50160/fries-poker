@@ -1,5 +1,5 @@
 // 薯條店「開店」闖關的規則：炸、加醬、倒可樂、出餐。不碰畫面。時間都是秒，亂數由外面給。離線收入和設備價錢在 stall.js
-import { income, boost, STARX2 } from './stall.js';
+import { base, boost, STARX2 } from './stall.js';
 // day：第幾天開始賣；pay：一份多少錢；t：炸多久；w：金黃的時間比別人長或短（沒寫就是 1）
 export const FRY = [{ id: 'thin', n: '經典薯條', day: 1, pay: 10, t: 4.2 }, { id: 'nug', n: '雞塊', day: 3, pay: 13, t: 5 }, { id: 'ring', n: '洋蔥圈', day: 6, pay: 14, t: 4.6, w: .9 }, { id: 'wave', n: '波浪薯條', day: 7, pay: 13, t: 5 }, { id: 'shrimp', n: '炸蝦', day: 9, pay: 18, t: 3.6, w: .75 }, { id: 'burger', n: '卡啦雞腿堡', day: 11, pay: 24, t: 6.6, w: 1.15 }, { id: 'sweet', n: '地瓜薯條', day: 13, pay: 16, t: 5.8 }];
 export const TOP = [{ id: 'ketchup', n: '番茄醬', day: 1, pay: 3 }, { id: 'cheese', n: '起司', day: 2, pay: 4 }, { id: 'nori', n: '海苔粉', day: 4, pay: 4 }, { id: 'chili', n: '辣椒粉', day: 8, pay: 5 }], COLA = { id: 'cola', n: '可樂', day: 5, pay: 8 }, CONE = { id: 'cone', n: '霜淇淋', day: 10, pay: 10 };
@@ -58,6 +58,6 @@ export function advise(k) {
   for (const p of pans) if (p.t >= cook(k, p.f)) act.push([p.t >= cook(k, p.f) + gold(k, p.f) + DARK || k.box.includes(null) ? 1 : 9, { k: 'lift', i: p.i }]); const junk = box.find(b => !b.used); if (!k.box.includes(null) && junk) act.push([3, k.sel === junk.i ? { k: 'trash' } : { k: 'pick', i: junk.i }]);
   if (wantCup > (k.pouring > 0 ? 1 : 0) && !k.pouring && k.cup < k.cups) act.push([4, { k: 'pour' }]); if (raw.length && k.pan.includes(null)) act.push([5, raw[0]]); act.sort((a, b) => a[0] - b[0]); return act[0] && act[0][0] < 9 ? act[0][1] : null;
 }
-export const stars = k => goal(k.d).filter(g => k.pts >= g).length, prize = d => 60 + 40 * Math.min(20, d), rate = s => 1 + income(s) / 20000;   // prize：第一次拿到的每顆星送多少金幣
+export const stars = k => goal(k.d).filter(g => k.pts >= g).length, prize = d => 60 + 40 * Math.min(20, d), rate = s => 1 + base(s) / 20000;   // prize：第一次拿到的每顆星送多少金幣
 // 打烊結帳：工錢＋星星獎，有星星才能去下一天；每顆星讓自動收入加倍 20 分鐘（took：順便收了多少）
 export function finish(s, k, now) { const n = stars(k), l = s.stall, i = k.d - 1, was = +(l.star[i] || 0), coins = Math.round(k.pts * rate(s)), bonus = Math.max(0, n - was) * prize(k.d); if (n > was) l.star = l.star.padEnd(i, '0').slice(0, i) + n + l.star.slice(i + 1); if (n && l.day === k.d) l.day = Math.min(DAYS, k.d + 1); s.coins += coins + bonus; const took = n ? boost(s, now, n * STARX2) : 0; return { stars: n, was, coins, bonus, next: n > 0, took }; }

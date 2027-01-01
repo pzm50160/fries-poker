@@ -27,8 +27,9 @@ export async function mary({ me, save, done }) {
   const run = async (to, laps, slow = 14) => { const n = laps * 24 + (to - D.pos + 24) % 24 || 24; let gap = 0; R.rush(1); for (let s = 1; s <= n && alive; s++) { const rest = n - s, ms = rest < slow ? 28 + (slow - rest) ** 2 * 1.65 : s < 7 ? 130 - s * 15 : 28; D.pos = (D.pos + 1) % 24; R.light(D.pos); gap += ms; if (rest < slow || s % 2) A.sfx('lamp', rest < slow ? 1 - rest / slow : 0); if (gap > 15) { await wait(gap); gap = 0; } } R.rush(0); };
   const hit = async (h, mult, k) => { R.hold(h.at); R.pop(h.at); const p = pos(h.at); A.sfx('clang', k); F.burst('spark', p.x, p.y, h.pay ? 16 : 6, { v: 420 }); const b = e('.b-' + h.k); if (b && h.pay) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } if (h.pay) { float('+' + num(h.pay), h.at, 'huge'); F.burst('coin', p.x, p.y, 10, { up: 1, v: 620 }); } };
 
+  let row = 0;   // 連續贏幾次（贏的比押的多才算）
   async function spin() {
-    const bet = M.total(D.bets); me.coins -= bet; const o = M.play(D.S, D.bets, rnd); me.coins += o.pay; hide = o.pay; D.log = [o.at, ...D.log].slice(0, MANY); const log = D.log, from = D.pos; D.pos = o.at; D.best = Math.max(D.best, o.pay); keep(); D.pos = from; D.log = log.slice(1); R.clear(); show(); gauge(o.party ? M.PARTY.need : D.S.fry); R.fries(o.party ? M.PARTY.need : D.S.fry); R.hop(); let got = 0, n = 0; const gain = h => { got += h.pay; if (got) win(got); };
+    const bet = M.total(D.bets); me.coins -= bet; V.count(me, 'mary'); const o = M.play(D.S, D.bets, rnd); me.coins += o.pay; hide = o.pay; D.log = [o.at, ...D.log].slice(0, MANY); const log = D.log, from = D.pos; D.pos = o.at; D.best = Math.max(D.best, o.pay); keep(); D.pos = from; D.log = log.slice(1); R.clear(); show(); gauge(o.party ? M.PARTY.need : D.S.fry); R.fries(o.party ? M.PARTY.need : D.S.fry); R.hop(); let got = 0, n = 0; const gain = h => { got += h.pay; if (got) win(got); };
     if (o.mult > 1) { say(`<b>這一轉 ×${o.mult}</b>`, 'hot'); shout(`全部 ×${o.mult}！`, 1400); A.sfx('chain'); R.mood('wow', 2); R.shake(.5); await wait(900); } else say('<b>開什麼呢？</b>'); if (!alive) return;
     await run(o.at, 2); if (!alive) return; D.log = log; show();
     if (!o.kind) { const h = o.hits[0]; await hit(h, o.mult, h.pay ? 5 : 1); gain(h); const cell = M.RING[h.at], great = cell.x !== M.SMALL; if (h.pay) { R.mood('happy', great ? 2 : .9); A.sfx('line', great ? 2 : .5); if (great) R.shake(.5); } else { say(`<b>${name[h.k]} ×${cell.x}</b><small>這次沒押到</small>`); R.mood('idle'); } await wait(h.pay ? great ? 700 : 260 : 200); }
@@ -38,7 +39,7 @@ export async function mary({ me, save, done }) {
       else if (o.kind === 'again' || o.kind === 'rain') for (const h of o.hits) { if (!alive) return; if (o.kind === 'again') await run(h.at, 1, 10); else await sparkle(h.at, 7); await hit(h, o.mult, ++n); gain(h); await wait(360); R.hold(h.at, 0); }
       else for (const h of o.hits) { if (!alive) return; await hit(h, o.mult, ++n); gain(h); await wait(o.kind === 'all' ? 110 : 420); } if (!alive) return; R.mood('happy', 2); await wait(450);
     }
-    if (!alive) return; if (o.party) got = await party(o.party, got); if (!alive) return; await total(got, bet); hide = 0; show(); if (got && !auto) offer(got);
+    if (!alive) return; if (o.party) got = await party(o.party, got); if (!alive) return; await total(got, bet); hide = 0; show(); row = got > bet ? row + 1 : 0; if (alive && row > 2) { shout(`連贏 ${row} 次！`, 1100); A.sfx('chain'); F.burst('confetti', 360, 300, 16 + row * 6, { up: 1, v: 700 }); R.mood('wow', 1.6); R.hop(); } if (got && !auto) offer(got);
   }
   const sparkle = async (to, n) => { for (let i = 0; i < n && alive; i++) { R.light(Math.floor(Math.random() * 24)); A.sfx('lamp', i / n); await wait(55); } D.pos = to; };
   // 薯條派對：薯條盒滿了，八盞燈一盞一盞開

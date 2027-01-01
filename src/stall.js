@@ -8,7 +8,11 @@ export const FAC = [
 export const STAGES = [{ at: 0, x: 1, n: '路邊攤' }, { at: 8, x: 1.2, n: '街角小店' }, { at: 18, x: 1.5, n: '旗艦餐廳' }, { at: 32, x: 2, n: '薯條城堡' }, { at: 48, x: 3, n: '薯條太空站' }];
 const fac = id => FAC.find(f => f.id === id); export const lv = (s, id) => Math.min(MAX, s.stall.up[id] || 0), total = s => FAC.reduce((a, f) => a + lv(s, f.id), 0);
 export const stage = s => { const t = total(s), i = STAGES.findLastIndex(x => t >= x.at); return { ...STAGES[i], i, next: STAGES[i + 1] || null, t }; };
-export const income = s => Math.round(FAC.reduce((a, f) => a + f.inc * lv(s, f.id), 0) * stage(s).x), hours = s => OPEN + lv(s, 'ice');
+// 闖關拿到的星星讓自動收益永久變高：一顆多 1%（使用者 2027-01-01 選的），最多 90 顆（三十天全滿）。base 是沒算星星的，開店的工錢和道具卡的價錢看這個，不跟著星星變
+export const STARUP = .01, STARMAX = 90, stars = s => Math.min(STARMAX, [...String(s.stall.star ?? '')].reduce((a, x) => a + Math.min(3, +x || 0), 0));
+// 裝潢：星星湊到幾顆，店裡就多一樣東西。只是好看，不影響收入；怎麼畫在 diner.js
+export const DECOR = [[5, '彩色三角旗'], [15, '門口花籃'], [25, '招財薯條'], [40, '氣球'], [55, '霓虹星星'], [70, '金獎盃'], [85, '貴賓紅毯']], decor = s => DECOR.filter(([n]) => stars(s) >= n).length;
+export const base = s => Math.round(FAC.reduce((a, f) => a + f.inc * lv(s, f.id), 0) * stage(s).x), income = s => Math.round(base(s) * (1 + STARUP * stars(s))), hours = s => OPEN + lv(s, 'ice');
 export const price = (s, id) => { const n = lv(s, id), f = fac(id); return !f || n >= MAX ? 0 : Math.round(f.c0 * 1.7 ** (n - (id === 'fry' ? 1 : 0)) / 10) * 10; };
 export const open = (s, now) => { if (!s.stall.at) s.stall.at = now; };
 // 收益加倍：x2 是一段時間（從 from 到 to），收錢時只有重疊到的那一段算兩倍。星星加的最多疊到 4 小時，通宵營業卡可以疊到 8 小時

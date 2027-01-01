@@ -12,13 +12,17 @@ export const ready = () => { A.clips(); return Promise.all([...LAYERS, 'sym', 'b
 
 // 財神全身畫在一張畫布上。以前七、八張圖各自在動，蘋果手機每一張都要照螢幕三倍解析度留一份，進場時再多一份，整個網頁就被手機關掉
 const MW = 760, MH = 820, sway = (t, T) => (1 - Math.cos(t / T * 2 * Math.PI)) / 2, RAD = Math.PI / 180, soft = u => u * u * (3 - 2 * u);
+let halo; const GLOW = () => { if (halo) return halo; halo = document.createElement('canvas'); halo.width = halo.height = 128; const g = halo.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, '#ffd76a'); r.addColorStop(.4, '#ff9a2070'); r.addColorStop(1, '#ff7a0000'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return halo; };
 function figure(cv, L, { look, shut, toss = 9, into = -1, fade }) {
   const g = cv.getContext('2d'), t = performance.now() / 1000, joy = look === 'happy', o = sway(t, look === 'wow' ? 1.1 : 3.2), j = sway(t, .84), on = (k, x, y, a) => { g.save(); g.translate(x, y); g.rotate(a * RAD); g.drawImage(L[k], -x, -y, 700, 760); g.restore(); };
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, MW, MH); g.translate(30, 40); g.save(); g.translate(350, 760); if (joy) { g.translate(0, 4 - 18 * j); g.rotate((-1.4 + 2.8 * j) * RAD); } else g.scale(1 + .012 * o, 1 - .014 * o); g.translate(-350, -760);
-  const w = -3 + 7 * sway(t, joy ? .4 : 1.6), a = -1.5 + 3.5 * sway(t, 3.2); on('wingl', 240, 254, w); on('wingr', 460, 254, w); g.drawImage(L.body, 0, 0, 700, 760); g.drawImage(L[joy ? 'h-happy' : look === 'wow' ? 'h-wow' : shut ? 'h-blink' : 'h-idle'], 0, 0, 700, 760); on('arml', 200, 530, a); on('armr', 500, 530, a);
+  const w = -3 + 7 * sway(t, joy ? .4 : 1.6), a = -1.5 + 3.5 * sway(t, 3.2); on('wingl', 269, 320, 13 + w); on('wingr', 431, 320, -13 - w);   // 帽翅往上揚
+  g.drawImage(L.body, 0, 0, 700, 760); g.drawImage(L[joy ? 'h-happy' : look === 'wow' ? 'h-wow' : shut ? 'h-blink' : 'h-idle'], 0, 0, 700, 760); on('arml', 200, 530, a); on('armr', 500, 530, a);
+  // 手上的寶物會發光：如意和元寶上面一團金光，輪流閃一顆星
+  const shine = (x, y, s, q) => { g.globalCompositeOperation = 'lighter'; g.globalAlpha = q; g.drawImage(GLOW(), x - s, y - s, s * 2, s * 2); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }, star = (x, y, s, u) => { if (u > 1) return; const k = Math.sin(u * Math.PI) * s; g.save(); g.globalCompositeOperation = 'lighter'; g.translate(x, y); g.rotate(u * 1.2); g.fillStyle = '#fffbe0'; for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -k); g.lineTo(k * .09, 0); g.lineTo(-k * .09, 0); g.fill(); } g.restore(); };
   // 元寶：平常拿在手上，往上拋一圈；進場時丟進聚寶盆
-  let x = 609, y = 415, r = 0, z = 1, q = 1; if (into >= 0) { const u = Math.min(1, into), h = u < .45 ? soft(u / .45) : 1, k = u < .45 ? 0 : soft((u - .45) / .55); x += -130 * h - 130 * k; y += -300 * h + 530 * k; r = -220 * h - 210 * k; z = 1 + .3 * h - .8 * k; q = 1 - .8 * k; if (u >= 1) q = 0; } else if (toss < 1) { const h = toss < .45 ? soft(toss / .45) : 1 - soft((toss - .45) / .55); y -= 300 * h; r = toss < .45 ? 200 * h : 360 - 160 * h; }
-  if (q > 0) { g.globalAlpha = q; g.translate(x, y); g.rotate(r * RAD); g.scale(z, z); g.drawImage(L.ingot, -100, -70, 200, 140); g.globalAlpha = 1; } g.restore();
+  let x = 548, y = 512, r = 0, z = 1, q = 1; if (into >= 0) { const u = Math.min(1, into), h = u < .45 ? soft(u / .45) : 1, k = u < .45 ? 0 : soft((u - .45) / .55); x += -100 * h - 98 * k; y += -300 * h + 433 * k; r = -220 * h - 210 * k; z = 1 + .3 * h - .8 * k; q = 1 - .8 * k; if (u >= 1) q = 0; } else if (toss < 1) { const h = toss < .45 ? soft(toss / .45) : 1 - soft((toss - .45) / .55); y -= 300 * h; r = toss < .45 ? 200 * h : 360 - 160 * h; }
+  if (q > 0) { g.globalAlpha = q; g.translate(x, y); g.rotate(r * RAD); g.scale(z, z); g.drawImage(L.ingot, -140, -98, 280, 196); g.globalAlpha = 1; } shine(548, 500, 170, .2 + .14 * o); shine(72, 420, 130, .14 + .1 * (1 - o)); [[586, 484], [44, 380], [476, 470], [104, 446], [350, 300]].forEach(([a, b], i) => star(a, b, 34, (t / .8 + i * 1.3) % 6.5)); g.restore();
   if (fade) { const m = g.createLinearGradient(0, 760 * .78, 0, 760 * .97); m.addColorStop(0, '#0000'); m.addColorStop(1, '#000'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = m; g.fillRect(-30, 760 * .78, MW, MH); g.globalCompositeOperation = 'source-over'; }
 }
 
@@ -65,7 +69,7 @@ export async function fortune({ me, save, done, died }) {
   // 機台擺哪裡：橫的靠右；直的靠下，財神遊戲的盤面往上長高、按鈕不動，財神跟著縮小
   const place = () => {
     const up = high() - CH * G.ROWS, v = (k, x) => c.el.style.setProperty(k, x + 'px'), base = stage.H - Math.max(stage.low, 14) - DOWN; X0 = stage.tall ? (stage.W - SIDE) / 2 : stage.W - SIDE - 16; Y0 = stage.tall ? base - up : 0; v('--X', X0); v('--Y', Y0); v('--F', high() + 20); v('--B', base + 190);
-    const L = stage.W - SIDE - 16, y = Y0 - 46, s = stage.tall ? Math.max(.4, Math.min(.95, (y - stage.top - (c.el.classList.contains('low') ? 34 : 118)) / 520)) : Math.min(L > 800 ? .83 : .76, L / 720); man.style.transform = `translate(-50%,0) scale(${s})`; man.style.top = (stage.tall ? y - 520 * s : 740 - 760 * s) + 'px';
+    const L = stage.W - SIDE - 16, y = Y0 - 46, s = stage.tall ? Math.max(.36, Math.min(.88, (y - stage.top - (c.el.classList.contains('low') ? 34 : 118)) / 560)) : Math.min(L > 800 ? .72 : .66, L / 720); man.style.transform = `translate(-50%,0) scale(${s})`; man.style.top = (stage.tall ? y - 690 * s : 588 - 690 * s) + 'px';
   };
   const passing = (n, i) => fake[n] ||= G.value(bet, rnd2);   // 轉過去的金幣上寫什麼：跟真的用同一個機會抽，不拿大獎來騙人
   const rnd2 = Math.random, pass = n => [(fake['k' + n] ??= rnd2() < G.BAG.out ? 1 : 2) === 1 ? 'b' : 'o', passing(n)];
@@ -115,7 +119,7 @@ export async function fortune({ me, save, done, died }) {
 
   // ── 平常轉一次 ──
   async function spinOnce() {
-    const free0 = S.left === 0, was = Math.max(0, S.left - 1), old = grid.map((k, i) => free0 && stuck[i] ? [disc(kits, i), stuck[i]] : k === 'o' ? pass('old' + i) : [k, 0]); me.coins -= bet; const o = G.spin(S, bet, rnd); me.coins += o.pay; hide = o.pay; if (!o.free) G.note(D.log, false, o.pay >= G.BIG * bet); keep();
+    const free0 = S.left === 0, was = Math.max(0, S.left - 1), old = grid.map((k, i) => free0 && stuck[i] ? [disc(kits, i), stuck[i]] : k === 'o' ? pass('old' + i) : [k, 0]); me.coins -= bet; V.count(me, 'god'); const o = G.spin(S, bet, rnd); me.coins += o.pay; hide = o.pay; if (!o.free) G.note(D.log, false, o.pay >= G.BIG * bet); keep();
     fake = {}; hl = null; winNum(0); if (free0) stuck = kits = {}; left = was; const newer = new Set(o.fresh); show(); A.sfx('whirr', quick());
     let known = Object.keys(stuck).length, T = .46; const hot = []; reels = [];
     for (let i = 0; i < G.COLS; i++) {

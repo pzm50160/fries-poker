@@ -2,7 +2,8 @@
 import { CAPS } from './rules.js';
 export const KEY = 'paizhuo-save', RELIEF = { to: 3000, times: 3 }, SIGN = [500, 800, 1200, 1600, 2000, 3000, 6000];
 export const TASKS = [
-  { id: 'play', n: '玩 5 局', ev: 'play', goal: 5, coin: 800 }, { id: 'win', n: '贏 2 局', ev: 'win', goal: 2, coin: 1000 }, { id: 'five', n: '出 3 次五張牌型', ev: 'five', goal: 3, coin: 800 }, { id: 'bomb', n: '出一次鐵支或同花順', ev: 'bomb', goal: 1, coin: 1500 }, { id: 'chain', n: '接成 2 條龍', ev: 'chain', goal: 2, coin: 1000 }, { id: 'off', n: '接龍脫手一次', ev: 'off', goal: 1, coin: 1500 }, { id: 'toss', n: '牌桌上送 2 次東西', ev: 'toss', goal: 2, coin: 400 }, { id: 'serve', n: '薯條店出餐給 5 位客人', ev: 'serve', goal: 5, coin: 500 }, { id: 'push', n: '推幣機投 20 枚', ev: 'push', goal: 20, coin: 600 }
+  { id: 'play', n: '玩 5 局', ev: 'play', goal: 5, coin: 800 }, { id: 'win', n: '贏 2 局', ev: 'win', goal: 2, coin: 1000 }, { id: 'five', n: '出 3 次五張牌型', ev: 'five', goal: 3, coin: 800 }, { id: 'bomb', n: '出一次鐵支或同花順', ev: 'bomb', goal: 1, coin: 1500 }, { id: 'chain', n: '接成 2 條龍', ev: 'chain', goal: 2, coin: 1000 }, { id: 'off', n: '接龍脫手一次', ev: 'off', goal: 1, coin: 1500 }, { id: 'toss', n: '牌桌上送 2 次東西', ev: 'toss', goal: 2, coin: 400 }, { id: 'serve', n: '薯條店出餐給 5 位客人', ev: 'serve', goal: 5, coin: 500 }, { id: 'push', n: '推幣機投 20 枚', ev: 'push', goal: 20, coin: 600 },
+  { id: 'god', n: '薯條財神轉 20 次', ev: 'god', goal: 20, coin: 300 }, { id: 'tile', n: '薯條麻將玩 15 局', ev: 'tile', goal: 15, coin: 300 }, { id: 'mary', n: '小瑪莉轉 15 次', ev: 'mary', goal: 15, coin: 300 }
 ];
 const TITLES = [[1, '練習生'], [3, '牌桌新秀'], [5, '人氣牌友'], [8, '接牌高手'], [11, '牌壇主角'], [15, '金牌大咖'], [20, '一代牌王'], [26, '傳奇巨星']];
 export const level = xp => { const n = Math.floor(Math.sqrt(xp / 20)) + 1, a = 20 * (n - 1) ** 2, b = 20 * n ** 2; return { n, at: (xp - a) / (b - a), left: b - xp, t: TITLES.findLast(x => x[0] <= n)[1] }; };
