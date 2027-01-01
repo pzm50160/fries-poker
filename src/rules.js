@@ -139,13 +139,22 @@ function big2(v, lv = 2, rnd = Math.random) {
   if (!now) return list[0].c; const o = g.find(x => x.p === now.p), lead = !o ? 0 : v.left[now.p] === 1 ? 1 : o.l.reduce((a, x) => a + (x.two ? x.w : 0), 0) / o.sum;   // 放給剩一兩張的人拿牌權，他多半就出完了
   return best > base + M.pass + danger(now.c) + M.own * lead ? [] : list[0].c;
 }
-function sev(v) {
+// 衝全蓋：從頭到尾一張都沒出過才有機會。每種花色的兩邊，只要先蓋掉離桌上最近的那張，後面的別人也接不過來，就永遠安全了；所以先蓋快要接得上的。
+// pace：別人每一輪大約讓一邊往前走幾張；go：算起來成功的機會超過這麼多才衝。數字是電腦對打幾萬局比出來的
+export const BOLD = { pace: .3, go: .2 };
+function bold(v) {
+  if (v.log.some(x => x.p === v.me && !x.cover)) return null; const gates = [];
+  for (let u = 0; u < 4; u++) for (const d of [-1, 1]) { const r = v.row[u]; for (let w = (r ? r[d > 0 ? 1 : 0] : 7) + d, far = r ? 0 : 1; w > 0 && w < 14; w += d, far++) { const c = (w + 10) % 13 * 4 + u; if (v.mine.includes(c)) break; if (v.hand.includes(c)) { gates.push({ c, far }); break; } } }
+  gates.sort((a, b) => a.far - b.far || val(b.c) - val(a.c)); let p = 1; gates.forEach((g, i) => { let q = Math.exp(-BOLD.pace * i), s = 0; for (let k = 0; k < g.far; k++) { s += q; q *= BOLD.pace * i / (k + 1); } if (i) p *= s; }); return gates.length && p > BOLD.go ? gates[0].c : null;   // p：每一道關都撐到輪到自己蓋掉它的機會
+}
+function sev(v, lv) {
   const l = moves(v), same = (c, dir) => v.hand.filter(x => su(x) === su(c) && x !== c && (dir > 0 ? val(x) > val(c) : val(x) < val(c)));
+  const go = !l.length && lv > 1 ? bold(v) : null; if (go !== null) return [go];
   if (!l.length) return [[...v.hand].map(c => { const w = val(c); return { c, s: w + (w > 7 ? same(c, 1) : same(c, -1)).reduce((a, x) => a + val(x), 0) }; }).sort((a, b) => a.s - b.s)[0].c];   // 蓋掉一張，外面的自己也出不去了，要一起算
   const good = c => { const w = val(c), side = d => { const mine = same(c, d), out = d > 0 ? 13 - w : w - 1; return mine.reduce((a, x) => a + 4 + val(x), 0) - (out - mine.length) * 2.2; }; return w === 7 ? side(1) + side(-1) : side(w > 7 ? 1 : -1) + (w === 1 || w === 13 ? -1 : 0); };
   return l.sort((a, b) => good(b[0]) - good(a[0]))[0];
 }
-export const bot = (v, lv = 2, rnd = Math.random) => v.k === 'sev' ? sev(v) : big2(v, lv, rnd);
+export const bot = (v, lv = 2, rnd = Math.random) => v.k === 'sev' ? sev(v, lv) : big2(v, lv, rnd);
 // 給真人的提示：能出就一定給一手，喊過要自己決定
 export function hint(v) { const l = moves(v); if (!l.length) return []; const b = bot(v); if (b.length) return b; return l.map(c => ({ c, s: need(without(v.hand, c)) })).sort((a, b) => a.s - b.s)[0].c; }
 // 牌型按鈕：每一種牌型有哪幾手。輪到我時只留能出的；同樣大小只留一手（留最不拆牌的），拆得最少的排前面

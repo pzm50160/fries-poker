@@ -1,5 +1,5 @@
 // 立體畫面共用的工具：燈光、金屬反光、圓角方塊、發光、清晰度自動調整。推幣機和薯條店都用它。three.js 是開源的（MIT 授權，放在 lib/）
-import * as T from './lib/three.js'; import { stage } from './ui.js'; export { T };
+import * as T from './lib/three.js'; import { stage, into } from './ui.js'; export { T };
 export const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 export const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
 // 變模糊：一次縮一半再放大回來。蘋果手機的瀏覽器沒有 filter，所以不用那個寫法
@@ -43,7 +43,7 @@ export function world(cv, { fov = 32, tint = ['#6a5a90', '#1a1028', '#ff5fa2', '
     stop() { S.traverse(o => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const k in m) if (m[k]?.isTexture && m[k] !== halo) m[k].dispose(); m.dispose(); } o.isInstancedMesh && o.dispose(); }); S.environment?.dispose(); fx?.stop(); halo?.dispose(); halo = null; R.dispose(); R.forceContextLoss(); } };
 }
 // 手指在螢幕上的點，換成舞台裡的座標（直拿時畫面轉了 90 度也對）
-export const point = e => { const s = document.querySelector('#stage').getBoundingClientRect(), x = e.clientX - s.left, y = e.clientY - s.top; return stage.turned ? { x: y / stage.scale, y: (s.width - x) / stage.scale } : { x: x / stage.scale, y: y / stage.scale }; };
+export const point = e => into(e.clientX, e.clientY);
 // 立體的點在舞台上的哪裡（放文字泡泡用）
 const V = new T.Vector3(); export const project = (C, x, y, z) => { V.set(x, y, z).project(C); return { x: (V.x + 1) / 2 * stage.W, y: (1 - V.y) / 2 * 720 }; };
 export const works = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };

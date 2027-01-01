@@ -1,17 +1,24 @@
 // 聲音：音效當場合成、報牌是錄好的語音（每人一個檔，照時間表切來放）、背景音樂循環
 import { AT } from './voices.js'; import { CLIPS } from './clips.js'; import { CLACK } from './clack.js'; import { LINES } from './lines.js';
-const AC = globalThis.AudioContext || globalThis.webkitAudioContext, vol = { voice: .9, sfx: .8, music: .45 }, bus = {}, HERE = new URL('../audio/', import.meta.url); let ctx, song = '', now = null, hidden = false;
+const AC = globalThis.AudioContext || globalThis.webkitAudioContext, vol = { voice: .9, sfx: .8, music: .45 }, bus = {}, HERE = new URL('../audio/', import.meta.url); let ctx, song = '', now = null, hurt = false;   // hurt：聲音可能被打斷過（Siri、來電、切走），下一次點畫面就換一個新的
 const TIME = { hall: 41.7391, table: 32.5423, god: 27.4286, godrun: 25.6, mary: 25.9459, tile: 30.72, tilerun: 27.0422 };   // 音樂真正的一圈有多長，由 tools/music.py、tools/tunes.py 決定
 export function unlock() {
   if (!AC) return; try {
-    if (!ctx) { ctx = new AC(); const all = ctx.createDynamicsCompressor(); all.connect(ctx.destination); for (const k in vol) { bus[k] = ctx.createGain(); bus[k].gain.value = gainOf(k); bus[k].connect(all); } }
-    if (ctx.state !== 'running' && !hidden) ctx.resume(); if (song && !now) music(song);
+    let from = 0; if (ctx && hurt && !document.hidden) from = drop();
+    if (!ctx) { ctx = new AC(); const me = ctx; me.addEventListener('statechange', () => { if (me === ctx && !['running', 'suspended', 'closed'].includes(me.state)) hurt = true; }); const all = ctx.createDynamicsCompressor(); all.connect(ctx.destination); for (const k in vol) { bus[k] = ctx.createGain(); bus[k].gain.value = gainOf(k); bus[k].connect(all); } }
+    if (ctx.state !== 'running' && !document.hidden) ctx.resume()?.catch?.(() => {}); if (song && !now) music(song, from); watch();
   } catch { /* 這支手機不能放聲音 */ }
 }
+// 蘋果手機的老毛病：被打斷後它說自己在放，其實一點聲音都沒有，也叫不醒，只有整個換新的才會好（WebKit 問題 291892、276016）。回傳音樂放到第幾秒，換好接著放
+function drop() {
+  const old = ctx, at = now?.s ? (now.from + old.currentTime - now.t0) % TIME[now.n] : 0; ctx = null; hurt = false; now = null; free = 0; mouth = null; talking.clear(); live.clear(); try { old.close()?.catch?.(() => {}); } catch { /* 已經壞了，關不掉沒關係 */ } return at || 0;
+}
+// 點了以後等一下看時間有沒有在走，沒有就是壞了，下一次點就換新的
+let eye = 0; const watch = () => { if (eye) return; const me = ctx, t = me.currentTime; eye = setTimeout(() => { eye = 0; if (me === ctx && !document.hidden && (me.state !== 'running' || me.currentTime === t)) hurt = true; }, 600); };
 const gainOf = k => k === 'music' ? vol.music * .5 : k === 'voice' ? vol.voice * 1.25 : vol.sfx;
 export const set = o => { for (const k in vol) if (o[k] !== undefined) { vol[k] = +o[k]; if (bus[k]) bus[k].gain.setTargetAtTime(gainOf(k), ctx.currentTime, .05); } };
 // 切到別的 App 時整個安靜
-globalThis.document?.addEventListener('visibilitychange', () => { hidden = document.hidden; if (ctx) hidden ? ctx.suspend() : ctx.resume(); });
+globalThis.document?.addEventListener('visibilitychange', () => { hurt = true; if (ctx) (document.hidden ? ctx.suspend() : ctx.resume())?.catch?.(() => {}); }); globalThis.addEventListener?.('blur', () => { hurt = true; });
 
 // ── 檔案 ──
 let trouble; export const onTrouble = f => { trouble = f; };
@@ -19,7 +26,7 @@ const files = new Map(), decode = async (n, rate) => { const b = await (await fe
 const get = (n, rate) => { if (!files.has(n)) files.set(n, decode(n, rate).then(b => { files.get(n).b = b; return b; }).catch(() => { files.delete(n); trouble?.(); return null; })); return files.get(n); };
 // 只留牌桌上這幾個人的語音，省記憶體
 export const cast = l => { for (const k of files.keys()) if (AT[k] && !l.includes(k)) files.delete(k); return Promise.all(l.map(x => get(x, 22050))); };
-export async function music(n) { song = n; if (!ctx) { if (n) get(n, 44100); return; } if (now?.n === n) return; const old = now; now = { n }; const me = now; if (old?.s) { old.g.gain.setTargetAtTime(0, ctx.currentTime, .3); old.s.stop(ctx.currentTime + 1.5); } if (!n) return; const b = await get(n, 44100); if (now !== me || !b) { if (now === me) now = null; return; } const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = .2 + TIME[n]; g.gain.value = 0; g.gain.setTargetAtTime(1, ctx.currentTime, .5); s.connect(g); g.connect(bus.music); s.start(0, .2); Object.assign(me, { s, g }); }
+export async function music(n, from = 0) { song = n; if (!ctx) { if (n) get(n, 44100); return; } if (now?.n === n) return; const old = now; now = { n }; const me = now; if (old?.s) { old.g.gain.setTargetAtTime(0, ctx.currentTime, .3); old.s.stop(ctx.currentTime + 1.5); } if (!n) return; const b = await get(n, 44100); if (now !== me || !b) { if (now === me) now = null; return; } const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; s.loopStart = .2; s.loopEnd = .2 + TIME[n]; g.gain.value = 0; g.gain.setTargetAtTime(1, ctx.currentTime, .5); s.connect(g); g.connect(bus.music); s.start(0, .2 + from); Object.assign(me, { s, g, from, t0: ctx.currentTime }); }
 
 // ── 說話 ── 同一時間只有一個人說；後面的排隊，太久沒輪到就不說了
 let free = 0; const talking = new Set();

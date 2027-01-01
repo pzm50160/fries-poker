@@ -1,13 +1,11 @@
 // 跟朋友打：開房間、輸入房號、等人的畫面，還有進出牌桌。房間怎麼運作在 room.js，怎麼傳在 net.js
-import { $, sheet, toast, num, esc } from './ui.js'; import * as A from './sound.js'; import * as V from './save.js'; import { host, guest } from './room.js'; import { connect } from './net.js'; import { CAST } from './cast.js'; import { face } from './face.js'; import { trip, tell, report } from './trip.js';
-let X, N = null, box = null, lock = null, pic = '';
+import { $, sheet, toast, num, esc, online } from './ui.js'; import * as A from './sound.js'; import * as V from './save.js'; import { host, guest } from './room.js'; import { connect } from './net.js'; import { CAST } from './cast.js'; import { face } from './face.js'; import { trip, tell, report } from './trip.js';
+let X, N = null, box = null, pic = '';
 const link = () => (globalThis.LINK || connect)(), mine = () => { const t = trip(); return { id: V.myId(), ...X.mine(), pal: X.pals.me(), ...(t && { mid: t.mid, ...(t.name && { name: t.name }) }) }; }, invite = code => `${location.origin}${location.pathname}?room=${code}`, SECS = [[20, '20 秒'], [40, '40 秒'], [90, '90 秒']], AIS = [[0, '新手'], [1, '普通'], [2, '高手']], aiOf = o => o.ai ?? X.ROOMS[o.room].ai;   // 房主沒選，就跟著金幣大小走
 export const init = x => { X = x; };
 export const inRoom = () => !!N, roomCode = () => N?.host ? N.code : null;
 const close = () => { const f = box; box = null; f?.(); }, show = (title, html, acts, cls) => { close(); $('#pop').innerHTML = ''; box = sheet(title, html, acts, cls + ' must'); return box; };
-// 打牌時螢幕不要自己關掉，不然會斷線
-const awake = async () => { try { lock = N && !document.hidden ? await navigator.wakeLock?.request('screen') : null; } catch { lock = null; } }; document.addEventListener('visibilitychange', () => { if (N) awake(); });
-function quit(msg) { const n = N, t = trip(); N = null; n?.leave(); if (n?.host) tell({ pz: 'shut' }); V.keepSeat(null); V.keepGame(null); close(); lock?.release?.().catch(() => {}); lock = null; X.home(); if (msg) toast(msg, 4500); if (t && t.go !== 'hall') { msg ? setTimeout(() => N || tell({ pz: 'bye' }), 2600) : tell({ pz: 'bye' }); } }
+function quit(msg) { const n = N, t = trip(); N = null; n?.leave(); if (n?.host) tell({ pz: 'shut' }); V.keepSeat(null); V.keepGame(null); close(); online(false); X.home(); if (msg) toast(msg, 4500); if (t && t.go !== 'hall') { msg ? setTimeout(() => N || tell({ pz: 'bye' }), 2600) : tell({ pz: 'bye' }); } }
 
 // ── 進門：開一間，或輸入朋友給的房號 ──
 export function door(typed = '') {
@@ -24,7 +22,7 @@ export function invited(code) {
 const seats = (l, me, host) => `<div class="four">${l.map((s, i) => `<div class="who4 ${s ? '' : 'no'} ${i === me ? 'me' : ''} ${s?.off ? 'off' : ''}"><div class="ava">${s ? face(s.star, 'happy', true, false, s.wear) : '？'}</div><b>${s ? esc(s.name) : '等人來'}</b><i>${!s ? host ? '沒人來就電腦補' : '空位' : s.off ? '斷線' : i === 0 ? '房主' : s.bot ? '電腦' : i === me ? '你' : '準備好了'}</i></div>`).join('')}</div>`;
 const rules = o => `${X.GAMES[o.k].n}・${o.rule === 'star' ? '明星規則' : '我家規則'}${o.k === 'big2' ? `${o.swap ? '・換三張' : ''}${o.again ? '・PASS 後還能再出' : ''}${o.cap === 'pay' ? '・拉了沒頂包賠' : ''}` : ''}・${o.k === 'big2' ? '每張' : '每分'} ${num(X.ROOMS[o.room].base)} 金幣・${o.secs} 秒・電腦${AIS[aiOf(o)][1]}`;
 const paint = (html, title, acts) => { if (html === pic && box) return; pic = html; if (box?.el.isConnected && box.t === title) $('.body', box.el).innerHTML = html; else { show(title, html, acts, 'wide lobby'); box.t = title; } }, bad = () => N.link.up ? '' : `<p class="warn">${N.slow ? location.hostname.includes('claude') ? '在 Claude 裡打開的版本不能連線，要用遊戲自己的網址。' : '連不上網路，請檢查 Wi-Fi 或行動網路。會一直重試。' : '連線中…'}</p>`;
-const wire = () => { N.link.change = () => N?.change?.(); const n = N; n.pals = X.pals; setTimeout(() => { if (N === n) { n.slow = 1; n.change?.(); } }, 8000); awake(); };
+const wire = () => { N.link.change = () => N?.change?.(); const n = N; n.pals = X.pals; setTimeout(() => { if (N === n) { n.slow = 1; n.change?.(); } }, 8000); online(true); };
 
 export function openRoom(g) {
   const last = X.last(), opts = g?.net.opts || { k: last.k, rule: last.rule, swap: last.swap ? 1 : 0, cap: last.cap, again: last.again ? 1 : 0, room: 0, secs: 20 }; N = host({ link: link(), code: g?.net.code || String(Math.floor(100000 + Math.random() * 900000)), me: mine(), opts, fresh: l => X.fresh(l, X.ROOMS[opts.room]), seats: g?.seats, game: g?.net.game, beat: globalThis.BEAT || 4000 }); let told = 0; N.old = x => { if (Date.now() - told > 9000) { told = Date.now(); toast(`${esc(x) || '有朋友'}的遊戲是舊版，請他關掉再打開`, 5000); } }; N.trip = g ? g.net.trip : trip()?.key; if (N.trip && N.trip === trip()?.key) { const H = N; tell({ pz: 'open', code: H.code }); H.result = (s, r, d, seats, t) => { const x = report(s, r, seats, d, t); if (x) tell({ pz: 'end', id: [H.code, H.game, t.round].join('-'), x }); }; } wire(); if (g) { N.r = g.round; hostTable(g); } else hostLobby();
