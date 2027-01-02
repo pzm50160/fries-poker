@@ -147,12 +147,20 @@ function bold(v) {
   for (let u = 0; u < 4; u++) for (const d of [-1, 1]) { const r = v.row[u]; for (let w = (r ? r[d > 0 ? 1 : 0] : 7) + d, far = r ? 0 : 1; w > 0 && w < 14; w += d, far++) { const c = (w + 10) % 13 * 4 + u; if (v.mine.includes(c)) break; if (v.hand.includes(c)) { gates.push({ c, far }); break; } } }
   gates.sort((a, b) => a.far - b.far || val(b.c) - val(a.c)); let p = 1; gates.forEach((g, i) => { let q = Math.exp(-BOLD.pace * i), s = 0; for (let k = 0; k < g.far; k++) { s += q; q *= BOLD.pace * i / (k + 1); } if (i) p *= s; }); return gates.length && p > BOLD.go ? gates[0].c : null;   // p：每一道關都撐到輪到自己蓋掉它的機會
 }
+// 擋全蓋：別人從頭連蓋，就先出他可能接得上的路，他有牌出就全蓋不成。一路擋到底，擋永遠比顧自己重要，一樣有用才挑對自己好的；他一出牌就恢復正常（使用者 2027-01-03 定的）。
+// from：連蓋幾張開始擋；far：中間每隔一張，有用的程度打幾折。數字是電腦對打幾萬局比出來的：第 2 張就要擋，等到第 5 張，他已經把快接得上的都蓋掉，幾乎擋不住了
+export const STOP = { from: 2, far: .5 };
+function jam(v, c) {
+  const foes = v.left.map((_, p) => p).filter(p => p !== v.me && v.left[p] && streak(v, p) >= STOP.from), dark = v.left.reduce((a, n, p) => p === v.me ? a : a + n + v.covs[p], 0); let s = 0;   // dark：我看不到的牌有幾張
+  for (const p of foes) { let miss = 1; for (const d of val(c) === 7 ? [-1, 1] : [val(c) > 7 ? 1 : -1]) for (let w = val(c) + d, f = 1; w > 0 && w < 14; w += d, f *= STOP.far) { const x = (w + 10) % 13 * 4 + su(c); if (v.mine.includes(x)) break; if (!v.hand.includes(x)) miss *= 1 - f * v.left[p] / dark; } s += 1 - miss; }   // 我自己蓋掉的，後面就永遠接不過去
+  return s;
+}
 function sev(v, lv) {
   const l = moves(v), same = (c, dir) => v.hand.filter(x => su(x) === su(c) && x !== c && (dir > 0 ? val(x) > val(c) : val(x) < val(c)));
   const go = !l.length && lv > 1 ? bold(v) : null; if (go !== null) return [go];
   if (!l.length) return [[...v.hand].map(c => { const w = val(c); return { c, s: w + (w > 7 ? same(c, 1) : same(c, -1)).reduce((a, x) => a + val(x), 0) }; }).sort((a, b) => a.s - b.s)[0].c];   // 蓋掉一張，外面的自己也出不去了，要一起算
   const good = c => { const w = val(c), side = d => { const mine = same(c, d), out = d > 0 ? 13 - w : w - 1; return mine.reduce((a, x) => a + 4 + val(x), 0) - (out - mine.length) * 2.2; }; return w === 7 ? side(1) + side(-1) : side(w > 7 ? 1 : -1) + (w === 1 || w === 13 ? -1 : 0); };
-  return l.sort((a, b) => good(b[0]) - good(a[0]))[0];
+  const stop = c => lv ? jam(v, c) : 0; return l.sort((a, b) => stop(b[0]) - stop(a[0]) || good(b[0]) - good(a[0]))[0];
 }
 export const bot = (v, lv = 2, rnd = Math.random) => v.k === 'sev' ? sev(v, lv) : big2(v, lv, rnd);
 // 給真人的提示：能出就一定給一手，喊過要自己決定
