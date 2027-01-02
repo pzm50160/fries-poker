@@ -136,7 +136,7 @@ async function round(g) {
   // 一張一張發：每人輪流，自己的先蓋著
   const s = T.s, mix = [...s.hands[0]].sort(() => Math.random() - .5), step = Math.min(90, (stage.W - 176) / 12), y = T.k === 'sev' ? 602 : 584, gap = pace(24); for (let i = 0; i < 13; i++) for (let p = 0; p < 4; p++) { const c = p ? s.hands[p][i] : mix[i], k = i - 6, d = (i * 4 + p) * gap; if (!p) place(c, cx() + k * step, y, { z: 200 + i, d }); else { const [x, y, r] = backAt(p, k); place(c, x, y, { s: .36, r, z: 20 + i, d }); } }
   for (let i = 0; i < 13; i++) { A.sfx('deal'); $$('#table .cnt').forEach(e => { e.textContent = i + 1; }); await wait(gap * 4); } await wait(pace(300)); A.sfx('flip'); mix.forEach((c, i) => place(c, cx() + (i - 6) * step, y, { up: 1, z: 200 + i, d: i * pace(16) })); await wait(pace(460)); T.free = 0; t.classList.remove('dealing'); lay(); await wait(pace(380));
-  if (T.swap) await swap(); keep(); const f = T.s.turn, who = T.seats[f].name, tag = B.name(T.s.lead); if (T.k === 'sev') await flash(`<div class="lead"><span>本局</span><div class="lc">${pipSvg(B.SUITS[B.su(T.s.lead)])}<b>7</b></div><span>先出</span></div>`, 'thin', 1000); else { $('#table .tip').textContent = f ? `${who} 有${tag}，先出` : `你有${tag}，你先出`; await wait(pace(700)); }
+  if (T.swap) await swap(); keep(); const f = T.s.turn, who = T.seats[f].name, tag = B.name(T.s.lead); if (T.k === 'sev') await flash(`<div class="lead"><span>本局</span><i class="lc" style="background-image:url('${faceUrl(T.s.lead)}')"></i><span>先出</span></div>`, 'thin', 1000); else { $('#table .tip').textContent = f ? `${who} 有${tag}，先出` : `你有${tag}，你先出`; await wait(pace(700)); }
   while (!T.s.end) await turn();
 }
 async function swap() {
