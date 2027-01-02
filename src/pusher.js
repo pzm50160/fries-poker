@@ -16,8 +16,8 @@ export const STACK = { y: 254, reach: 84, ring: 6, rr: 48, odds: 1 / 300, late: 
 export const REEL = { coin: { n: '金幣雨', rain: 5 }, box: { n: '寶箱', add: 'm' }, big: { n: '大金幣', add: 'b' }, egg: { n: '扭蛋', add: 'g' }, ball: { n: '薯球', add: 's' }, guard: { n: '護欄', s: 20 }, push: { n: '強力推', x: 4 }, twice: { n: '金幣加倍', d: 6 }, seven: { n: '七七七', jack: 1 } };
 export const TWO = { coin: { n: '+1 枚', rain: 1, w: 2 }, box: { n: '+1 枚', rain: 1, w: 2 }, big: { n: '+2 枚', rain: 2, w: 1 }, egg: { n: '+1 枚', rain: 1, w: 2 }, ball: { n: '+1 枚', rain: 1, w: 2 }, guard: { n: '小護欄 5 秒', s: 5, w: 2 }, push: { n: '用力推一次', x: 1, w: 11 }, twice: { n: '加倍 2 秒', d: 2, w: .3 }, seven: { n: '+5 枚', rain: 5, w: .7 } };   // w：兩個一樣的時候，哪種圖案比較常出現
 export const MACHINES = [
-  { id: 'fries', n: '薯條嘉年華', s: '颱風特別多，金幣滿天飛', side: 268, odds: { b: 1 / 900, g: 1 / 300, s: 1 / 165, r: 1 / 400, k: 1 / 75, t: 1 / 90, x: 1 / 280, z: 1 / 500 }, reel: { pair: 318, coin: 6, box: 4, big: 2, egg: 4, ball: 8, guard: 10, push: 40, twice: 1, seven: 2 } },
-  { id: 'toy', n: '公仔扭蛋屋', s: '扭蛋和炸彈特別多', side: 270, odds: { b: 1 / 1200, g: 1 / 110, s: 1 / 165, r: 1 / 400, k: 1 / 85, x: 1 / 90, t: 1 / 280, z: 1 / 600 }, reel: { pair: 308, coin: 6, box: 4, big: 2, egg: 9, ball: 8, guard: 10, push: 40, twice: 1, seven: 2 } },
+  { id: 'fries', n: '薯條嘉年華', s: '颱風特別多，金幣滿天飛', side: 268, odds: { b: 1 / 900, g: 1 / 300, s: 1 / 165, r: 1 / 400, k: 1 / 75, t: 1 / 150, x: 1 / 280, z: 1 / 500 }, reel: { pair: 318, coin: 6, box: 4, big: 2, egg: 4, ball: 8, guard: 10, push: 40, twice: 1, seven: 2 } },
+  { id: 'toy', n: '公仔扭蛋屋', s: '扭蛋和炸彈特別多', side: 270, odds: { b: 1 / 1200, g: 1 / 110, s: 1 / 165, r: 1 / 400, k: 1 / 85, x: 1 / 150, t: 1 / 280, z: 1 / 600 }, reel: { pair: 308, coin: 6, box: 4, big: 2, egg: 9, ball: 8, guard: 10, push: 40, twice: 1, seven: 2 } },
   { id: 'gem', n: '鑽石礦坑', s: '閃電特別多，還有鑽石', side: 240, odds: { b: 1 / 1200, g: 1 / 500, s: 1 / 165, r: 1 / 400, k: 1 / 90, z: 1 / 560, t: 1 / 280, x: 1 / 280, d: 1 / 3200 }, reel: { pair: 318, coin: 6, box: 4, big: 2, egg: 3, ball: 8, guard: 10, push: 40, twice: 1, seven: 2 } }
 ];
 export const machine = id => MACHINES.find(m => m.id === id) || MACHINES[0];
@@ -37,7 +37,7 @@ const job = (rnd, not) => { const l = Object.keys(JOBS).filter(k => k !== not); 
 // 機台彩金：每台自己的，每投一枚就多一點，轉到七七七整筆拿走，再從 base 開始
 export const JACK = { base: 40, per: .015 };
 // 道具：寶箱會送，存起來想用的時候再按。拍機台不用錢，把台面往前震一下，COOL 秒後才能再拍
-export const KIT = { guard: { n: '護欄', s: 15 }, push: { n: '強力推', x: 4 }, twice: { n: '加倍', d: 5 } }, COOL = 45;
+export const KIT = { guard: { n: '護欄', s: 20 }, push: { n: '強力推', x: 4 }, twice: { n: '加倍', d: 8 } }, COOL = 45;
 export const shake = M => { if (M.cool > 0) return false; M.cool = COOL; M.jolt = 14; M.power = Math.max(M.power, 1); return true; };
 // 等級：一共投過 n 枚算出現在幾級。越高級要投越多，最多 LV.max 枚一級；升一級掉一個寶箱
 export const LV = { from: 40, step: 30, max: 500 }, level = n => { let lv = 1, need = LV.from; while (n >= need) { n -= need; lv++; need = Math.min(LV.max, need + LV.step); } return { lv, at: Math.floor(n), need }; };
@@ -70,6 +70,17 @@ export const spin = (M, rnd) => { const l = Object.entries(machine(M.id).reel); 
 export function apply(M, k) { const o = REEL[k] || PRIZE[k] || TWO[String(k).slice(1)] || k; if (!o) return 0; if (o.rain) M.rain += o.rain; if (o.add) M.add.push(o.add); if (o.s) M.guard = Math.max(M.guard, 0) + o.s; if (o.x) M.power += o.x; if (o.d) M.twice = Math.max(M.twice, 0) + o.d; if (o.jack) { const n = Math.floor(M.jack); M.jack = JACK.base; return n; } return o.cash || 0; }
 // 重的東西掉到下一層：旁邊的被震開，越近、越輕飛得越遠
 const thud = (c, all, out) => { const w = mass(c); for (const o of all) { if (o === c || o.l === 2 || o.gone || o.base) continue; const dx = o.x - c.x, dy = o.y - c.y, d = Math.sqrt(dx * dx + dy * dy) || 1, q = 1 - (d - o.r - c.r) / 40; if (q > 0) { const v = speed(Math.min(1.2, q) * Math.min(9, w * 1.5)) / Math.max(1, mass(o)); o.vx = (o.vx || 0) + dx / d * v; o.vy = (o.vy || 0) + dy / d * v; } } out.push({ e: 'thud', c }); };
+// 炸彈和颱風（使用者 2027-01-02：「好像都沒效果」）。平推的力量會被前面整片金幣吸掉，所以照真的來：上面沒有東西壓著的會飛起來（c.air：離台面多高、往上多快），越過別人再落下；被壓住的只會被推開。
+// BLAST：爆炸傳多遠、正中間的金幣被炸多高。GALE：颱風多寬、吹幾秒、一次最多捲起幾枚、捲多高、在天上一秒轉幾圈（弧度）、吹台面上的多快、多重以上吹不動
+export const BOLT = 7, BLAST = { r: 400, up: 200 }, GALE = { r: 115, s: 2.6, most: 16, up: 210, turn: 6.5, spin: 240, kg: 1.6 };
+const free = c => !c.air && c.l !== 2 && !c.base && !c.gone && (c.load ?? 0) <= mass(c) * 1.01, lift = (c, vh) => { c.air = { h: .1, vh }; c.x = Math.max(c.r, Math.min(W - c.r, c.x)); c.l = 4; c.lean = false; c.hop = 0; };
+const boom = (M, c, all) => { for (const o of all) { const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy) || 1; if (o === c || o.l === 2 || o.base || d >= BLAST.r) continue; const v = Math.sqrt(2 * G * BLAST.up) * (1 - d / BLAST.r) / Math.max(mass(o), o.load ?? 1), fore = Math.max(dy / d, .35); if (free(o) && v * v / 2 / G > 4) lift(o, v); o.vx = (o.vx || 0) + dx / d * v * .45; o.vy = (o.vy || 0) + fore * v * .55; } };   // 推盤在後面擋著，爆炸的力會彈回來往前
+// 在天上的：只受重力（和颱風），碰到玻璃、推盤、金幣塔會彈開，落下來疊在誰上面就是哪一層
+const soar = (M, f) => { const w = M.wind, h = M.c.find(c => c.k === 'h'), all = M.c; for (const c of all) { const a = c.air; if (!a) continue; a.vh -= G * DT;
+    if (w) { const dx = c.x - w.x, dy = c.y - w.y, d = Math.hypot(dx, dy) || 1; if (d < GALE.r * 1.3) { a.n ??= w.n = (w.n || 0) + 1; const u = (a.n * 5 % 11) / 10, q = GALE.turn * (.8 + .4 * (a.n % 7) / 6) * d, k = Math.min(1, DT * 9), to = GALE.up * (.35 + .65 * u), wide = (GALE.r * (.3 + .6 * u) - d) * 4; c.vx += (-dy / d * q + dx / d * wide - c.vx) * k; c.vy += (dx / d * q + dy / d * wide + w.v - c.vy) * k; a.vh = (to - a.h) * 7; } }
+    a.h += a.vh * DT; c.x += c.vx * DT; c.y += c.vy * DT; if (c.x < c.r) { c.x = c.r; c.vx = Math.abs(c.vx) * .5; } if (c.x > W - c.r) { c.x = W - c.r; c.vx = -Math.abs(c.vx) * .5; } if (c.y < f + c.r) { c.y = f + c.r; c.vy = Math.abs(c.vy) * .5; }
+    if (h) { const dx = c.x - h.x, dy = c.y - h.y, d = Math.hypot(dx, dy) || 1, m = h.r + c.r; if (d < m) { c.x = Math.max(c.r, Math.min(W - c.r, h.x + dx / d * m)); c.y = Math.max(f + c.r, h.y + dy / d * m); } }
+    if (a.h <= 0) { c.air = null; c.l = land(all, c); c.fell = a.vh; } } };
 const LAYERS = [0, 1, 2, 3, 4], keep = (M, v, out, rnd) => { M.pail += v; if (M.pail < PAIL.full) return; M.pail -= PAIL.full; let q = rnd() * PAIL.gifts.reduce((a, x) => a + x[1], 0); const n = (PAIL.gifts.find(x => (q -= x[1]) < 0) || PAIL.gifts[0])[0]; M.rain += n; out.push({ e: 'pail', n }); };
 // 塔加高 n 枚（x 是疊上去的那枚金幣，轉盤送的沒有）。沒有塔就先冒出一座；已經放開的也可以再加高，但太高（max）或正在邊緣垮下來的就不疊了，直接倒在台面上
 const goal = (n, rnd) => { const l = STACK.sizes.filter(o => o.n > n); if (!l.length) return STACK.sizes.at(-1).n; let q = rnd() * l.reduce((a, o) => a + o.w, 0); return (l.find(o => (q -= o.w) < 0) || l[0]).n; };
@@ -93,22 +104,22 @@ export function step(M, rnd) {
   }
   M.f = M.f.filter(c => { if (c.eaten) return false; if (c.h > 0) return true; const n = put(M, c.x, BACK + c.r + rnd() * 4, 2, c.k, c.n); n.fall = -c.vh; out_.push({ e: 'land', c: n }); return false; });
   // 推盤推、金幣互相擠、摩擦、疊放：全部交給 physics.js 算力。拍機台是整個台面往前震，上面的東西靠摩擦力被帶著走
-  const f = front(M), all = M.c.sort((a, b) => a.y - b.y), wall = M.guard > 0 ? 1e9 : machine(M.id).side, jerk = M.jolt > 0 ? M.jolt-- && 78 : 0; for (const c of all) { if (c.base) { c.x = W / 2; c.y = STACK.y; } c.py = c.y; }
+  const f = front(M); soar(M, f); const sky = M.c.filter(c => c.air), all = M.c.filter(c => !c.air).sort((a, b) => a.y - b.y), wall = M.guard > 0 ? 1e9 : machine(M.id).side, jerk = M.jolt > 0 ? M.jolt-- && 78 : 0; for (const c of all) { if (c.base) { c.x = W / 2; c.y = STACK.y; } c.py = c.y; }
   const over = move(all, { f, was, back: BACK, width: W, wall, edge: E, mass, jerk, dt: DT }), tower = all.find(c => c.k === 'h');
   if (tower && !tower.base) { if (tower.y - tower.py < .02) tower.rest = (tower.rest || 0) + 1; else { if (tower.rest > 25) out_.push({ e: 'budge', c: tower }); tower.rest = 0; } }   // 塔停了一陣子，終於被頂動的那一下
   for (const c of all) if (c.l === 2 && c.y > f) {   // 重心過了推盤前緣就掉到下一層，球落地後會往前滾
     c.y = f + c.r; if (c.k === 'c' && tower?.base && Math.abs(c.x - W / 2) < STACK.reach) { c.gone = true; raise(M, 1, c, out_, rnd); continue; }
     c.l = land(all, c); c.vx = 0; c.vy = ROLL[c.k] ? 90 : 0; if (mass(c) >= HEAVY) thud(c, all, out_); out_.push({ e: 'slip', c });
   }
-  // 特殊幣：從推板掉到台面後過一下就發動。炸彈把旁邊的往前轟、颱風把金幣托起來（摩擦變小）捲著轉兩秒多往前走，太重的吹不動、閃電把最近的五枚變成銀星幣
-  if (M.wind) { const w = M.wind; w.t -= DT; w.y = Math.min(E - 90, w.y + .35); for (const c of all) { if (c.l === 2 || c.base) continue; const dx = c.x - w.x, dy = c.y - w.y, d = Math.hypot(dx, dy) || 1; if (d < 125) { c.lift = .9; const q = (1 - d / 125) * 132, tx = -dy / d * q - dx / d * .3 * 60 - (c.vx || 0), ty = dx / d * q + 21 - (c.vy || 0), a = 1.5 * G * DT / mass(c), k = Math.min(1, a / (Math.hypot(tx, ty) || 1)); c.vx = (c.vx || 0) + tx * k; c.vy = (c.vy || 0) + ty * k; } } if (w.t <= 0) M.wind = null; }
-  for (const c of all) if (WILD[c.k] && c.l !== 2 && (c.fuse = (c.fuse ?? 40) - 1) <= 0) { c.gone = true; if (c.k === 'x') for (const o of all) { const dx = o.x - c.x, dy = o.y - c.y, d = Math.hypot(dx, dy) || 1; if (o !== c && o.l !== 2 && !o.base && d < 160) { const v = speed((1 - d / 160) * 70) / mass(o); o.vx = (o.vx || 0) + dx / d * v * .6; o.vy = (o.vy || 0) + Math.max(dy / d, .25) * v; } } let more = 0; if (c.k === 't') M.wind = { x: c.x, y: c.y, t: 2.4 }; const hit = c.k === 'z' ? all.filter(o => o.k === 'c' && o.l !== 2).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, 5) : []; for (const o of hit) { o.k = 'w'; o.r = KIND.w.r; more += KIND.w.v - 1; } out_.push({ e: 'wild', c, hit, more }); }
+  // 特殊幣：從推板掉到台面後過一下就發動。炸彈把旁邊的往前轟、颱風一邊往前走一邊把金幣捲上天，太重的吹不動、閃電把最近的幾枚（BOLT）變成銀星幣
+  if (M.wind) { const w = M.wind; w.t -= DT; w.y += w.v * DT; let n = sky.length; for (const c of all) { if (c.l === 2 || c.base) continue; const dx = c.x - w.x, dy = c.y - w.y, d = Math.hypot(dx, dy) || 1; if (d > GALE.r) continue; if (n < GALE.most && M.c.length && mass(c) <= GALE.kg && free(c) && !WILD[c.k]) { n++; lift(c, 200); continue; } c.lift = .9; const q = (1 - d / GALE.r) * GALE.spin * .5, tx = -dy / d * q - dx / d * 18 - (c.vx || 0), ty = dx / d * q + w.v * .3 - (c.vy || 0), a = 1.5 * G * DT / mass(c), k = Math.min(1, a / (Math.hypot(tx, ty) || 1)); c.vx = (c.vx || 0) + tx * k; c.vy = (c.vy || 0) + ty * k; } if (w.t <= 0) M.wind = null; }
+  for (const c of all) if (WILD[c.k] && c.l !== 2 && (c.fuse = (c.fuse ?? 40) - 1) <= 0) { c.gone = true; if (c.k === 'x') boom(M, c, all); let more = 0; if (c.k === 't') M.wind = { x: c.x, y: c.y, t: GALE.s, v: Math.max(0, E - 60 - c.y) / GALE.s }; const hit = c.k === 'z' ? all.filter(o => o.k === 'c' && o.l !== 2).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, BOLT) : []; for (const o of hit) { o.k = 'w'; o.r = KIND.w.r; more += KIND.w.v - 1; } out_.push({ e: 'wild', c, hit, more }); }
   const win = c => { const plus = M.twice > 0 ? val(c) : 0, v = val(c) + plus; out_.push({ e: 'win', c, v, plus }); const add = CHAIN[++M.chain]; if (add) { M.rain += add; out_.push({ e: 'chain', n: M.chain, more: add }); } if (c.k === 's') M.lamps++; };
   if (tower && !tower.base && tower.y + STACK.rr > E && !over.has(tower)) { tower.s ||= whole(tower); const l = []; for (let i = 0; i < tower.s; i++) if (out(tower, i)) l.push(i); for (const i of l.slice(0, Math.max(0, l.length - (tower.s - tower.n)))) { const q = slot(i); tower.n--; win({ x: tower.x + q.x, y: tower.y + q.y, k: 'c', r: KIND.c.r, l: 0, bit: q.l }); } if (!tower.n) tower.gone = true; }
-  M.c = all.filter(c => {
+  M.c = sky.concat(all.filter(c => {
     if (c.gone) return false; if (over.has(c)) { win(c); return false; }
     if (c.y >= wall && (c.x < -2 || c.x > W + 2)) { if (SAFE[c.k]) { M.add.push(NUM[c.k] ? c.k + c.n : c.k); out_.push({ e: 'back', c }); return false; } const v = val(c); out_.push({ e: 'lost', c, v }); keep(M, v, out_, rnd); return false; } return true;
-  });
+  }));
   for (const o of [...out_]) if (JOBS[M.job.id].see(o) && ++M.job.n >= JOBS[M.job.id].n) { const id = M.job.id; M.job = job(rnd, id); M.add.push('m'); out_.push({ e: 'job', id }); }
   return out_;
 }

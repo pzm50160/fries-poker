@@ -61,6 +61,6 @@ export function move(all, { f, was, back, width, wall, edge, mass, jerk = 0, dt 
   return out;
 }
 // 從高處掉到台面上，會停在第幾層：壓得到誰就疊在誰上面
-export function land(all, c) { let t = 0; for (const o of all) { if (o === c || o.l === 2 || TALL[o.k] || o.gone) continue; const r = (o.r + c.r) * .8, dx = o.x - c.x, dy = o.y - c.y; if (dx * dx + dy * dy < r * r) t = Math.max(t, tier(o.l) + 1); } return layer(Math.min(TIERS - 1, t)); }
+export function land(all, c) { let t = 0; for (const o of all) { if (o === c || o.l === 2 || TALL[o.k] || o.gone || o.air) continue; const r = (o.r + c.r) * .8, dx = o.x - c.x, dy = o.y - c.y; if (dx * dx + dy * dy < r * r) t = Math.max(t, tier(o.l) + 1); } return layer(Math.min(TIERS - 1, t)); }
 // 滑 d 這麼遠需要多快（速度平方＝兩倍摩擦 × 重力 × 距離）
 export const speed = d => Math.sqrt(2 * MU.move * G * Math.max(0, d));
